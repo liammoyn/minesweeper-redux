@@ -23,7 +23,7 @@ const openBlankColor = (num: number): string => {
 export const SpaceComp = ({ space, coord, onOpen }: SpaceCompProps) => {
     const baseStyles = "aspect-square border flex items-center justify-center border-gray-400"
     const openStyles = "bg-gray-300/0 border-0.5 font-bold select-none"
-    const closedStyles = "bg-gray-300 border-t-gray-100 border-l-gray-100 hover:bg-gray-200 cursor-pointer"
+    const closedStyles = "bg-gray-300 border-t-gray-100 border-l-gray-100 hover:bg-gray-200 cursor-pointer active:bg-gray-400 active:border-l-gray-500 active:border-t-gray-500"
 
     let style = baseStyles + " "
     if (space.isOpen) {
