@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BoardComp } from "./components/BoardComp";
 import type { Move, Board } from "./minesweeper/types";
 import { getNewBoard } from "./minesweeper/boardGenerator";
@@ -11,8 +11,14 @@ export function App() {
   const cols = 20
   const bombs = 40
   const [board, setBoard] = useState(getNewBoard(cols, rows, bombs))
+  
+  const handleKeyDown = useCallback((event: { key: string; }) => {
+    if (event.key === ' ') {
+      setBoard(getNewBoard(cols, rows, bombs))
+    }
+  }, []);
 
-  const onOpen = (move: Move) => {
+  const onOpen = useCallback((move: Move) => {
     let newBoard: Board | null = board
     if (board.gameState == "NEW" && move.action == "POP") {
       newBoard = getNewBoard(cols, rows, bombs, move.coord)
@@ -21,7 +27,15 @@ export function App() {
     if (newBoard != null) {
       setBoard(newBoard)
     }
-  }
+  }, [board]);
+
+  useEffect(() => {
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [handleKeyDown]);
 
   return (
     <div className="text-center relative z-10">
