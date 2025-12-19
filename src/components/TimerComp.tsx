@@ -28,5 +28,5 @@ export const TimerComp = ({ board }: TimerCompProps) => {
         return <div>0</div>
     }
 
-    return <div className="font-mono text-black">{elapsedSeconds}</div>
+    return <div>{elapsedSeconds}</div>
 }
