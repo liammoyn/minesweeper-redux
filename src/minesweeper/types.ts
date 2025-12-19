@@ -32,6 +32,7 @@ export type GameState = "IN_PROGRESS" | "NEW" | "WON" | "LOST"
 export interface Board {
     grid: Space[][],
     gameState: GameState,
+    startTime: number,
 }
 
 export interface BenchmarkResult {

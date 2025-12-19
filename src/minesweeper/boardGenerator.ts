@@ -63,13 +63,15 @@ export const getNewBoard = (width: number, height: number, bombs: number, freeCo
     const grid = generateGrid(width, height, bombs, freeCoord);
     return {
         grid,
-        gameState: "NEW"
+        gameState: "NEW",
+        startTime: Date.now(),
     }
 }
 
 export const copyBoard = (board: Board): Board => {
     return {
         gameState: board.gameState,
-        grid: board.grid.map(r => r.map(s => ({ ...s })))
+        grid: board.grid.map(r => r.map(s => ({ ...s }))),
+        startTime: Date.now(),
     }
 }

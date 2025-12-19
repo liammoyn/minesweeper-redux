@@ -1,5 +1,6 @@
 import type { Board, Move } from "@/minesweeper/types"
 import { SpaceComp } from "./SpaceComp"
+import { TimerComp } from "./TimerComp"
 
 interface BoardCompProps {
     rows: number,
@@ -23,7 +24,7 @@ export const BoardComp = ({ rows, cols, board, onOpen }: BoardCompProps) => {
                     className="h-full bg-neutral-200 border-2 border-neutral-700 flex items-center justify-center"
                     style={{ width: boardWidth }}
                 >
-                    Info Bar
+                    <TimerComp board={board}/>
                 </div>
             </div>
             <div className="flex-1 flex items-center justify-center">
