@@ -1,19 +1,17 @@
-import type { Space } from "@/minesweeper/types"
+import type { Board, Move } from "@/minesweeper/types"
 import { SpaceComp } from "./SpaceComp"
 
 interface BoardCompProps {
     rows: number,
     cols: number,
-    spaces: Space[][],
-    onOpen: any,
+    board: Board,
+    onOpen: (m: Move) => void,
 }
 
-export const BoardComp = ({ rows, cols, spaces, onOpen }: BoardCompProps) => {
+export const BoardComp = ({ rows, cols, board, onOpen }: BoardCompProps) => {
     const gapSize = "32px"
     const boardHeight = `calc(100vh - 2 * ${gapSize})`
     const boardWidth = `min(90vw, calc(${boardHeight} * ${cols} / ${rows}))`
-
-
 
     return (
         <div className="h-screen flex flex-col">
@@ -36,12 +34,12 @@ export const BoardComp = ({ rows, cols, spaces, onOpen }: BoardCompProps) => {
                         width: boardWidth,
                     }}
                 >
-                    {spaces.map((row, ri) =>
+                    {board.grid.map((row, ri) =>
                         row.map((s, ci) => (
                             <SpaceComp
                                 key={`${ri}-${ci}`}
                                 space={s}
-                                pos={[ri, ci]}
+                                coord={{ row: ri, col: ci }}
                                 onOpen={onOpen}
                             />
                         ))

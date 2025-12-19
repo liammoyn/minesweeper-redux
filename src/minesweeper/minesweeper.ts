@@ -50,7 +50,7 @@ const makeMove = (board: Board, player: Player): Promise<Move> => {
     return player.pickCell(board)
 }
 
-const applyMove = (board: Board, move: Move): Board | null => {
+export const applyMove = (board: Board, move: Move): Board | null => {
     if (move?.coord == null || !onGrid(board.grid, move.coord)) {
         console.error(`Given coord not on grid ${move?.coord?.col}, ${move?.coord?.row}`)
         return null;
@@ -71,11 +71,9 @@ const applyMove = (board: Board, move: Move): Board | null => {
         }
     }
 
-    // TODO: If first move, don't allow a loss
     if (nextSpace.isBomb) {
         const newGrid = board.grid;
         newGrid[row]![col]!.isOpen = true;
-        // console.log(getStringFromBoard(board.grid))
         return {
             ...board,
             grid: newGrid,

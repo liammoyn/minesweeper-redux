@@ -1,10 +1,9 @@
-import type { Space } from "@/minesweeper/types";
-
+import type { Space, Move, Coord } from "@/minesweeper/types";
 
 interface SpaceCompProps {
     space: Space;
-    pos: [number, number];
-    onOpen: any
+    coord: Coord;
+    onOpen: (m: Move) => void,
 }
 
 const openBlankColor = (num: number): string => {
@@ -21,10 +20,10 @@ const openBlankColor = (num: number): string => {
     return ""
 }
 
-export const SpaceComp = ({ space, pos, onOpen }: SpaceCompProps) => {
-    const baseStyles = "@container aspect-square border flex items-center justify-center border-gray-400"
-    const openStyles = "bg-gray-300/0 border font-bold select-none"
-    const closedStyles = "bg-gray-300 border-2 border-t-gray-100 border-l-gray-100 hover:bg-gray-200 cursor-pointer"
+export const SpaceComp = ({ space, coord, onOpen }: SpaceCompProps) => {
+    const baseStyles = "aspect-square border flex items-center justify-center border-gray-400"
+    const openStyles = "bg-gray-300/0 border-0.5 font-bold select-none"
+    const closedStyles = "bg-gray-300 border-t-gray-100 border-l-gray-100 hover:bg-gray-200 cursor-pointer"
 
     let style = baseStyles + " "
     if (space.isOpen) {
@@ -35,15 +34,34 @@ export const SpaceComp = ({ space, pos, onOpen }: SpaceCompProps) => {
 
     const onClick = () => {
         if (!space.isOpen) {
-            onOpen(pos)
+            const move: Move = {
+                coord: coord,
+                action: "POP"
+            }
+            onOpen(move)
         }
     }
 
+    const getSpaceIcon = () => {
+        if (!space.isOpen) {
+            return <></>
+        } else if (space.isBomb) {
+            return <>X</>
+        } else if (space.bombsNear > 0) {
+            return <>{space.bombsNear}</>
+        }
+        return <></>
+    }
+
+    const borderStyle = space.isOpen ? {} : { borderWidth: "10cqw" }
+
     return (
-        <div className={style} onClick={onClick}>
-            <span style={{ fontSize: "60cqw" }}>
-                {space.isOpen && space.bombsNear! > 0 && space.bombsNear}
-            </span>
+        <div className="@container">
+            <div className={style} style={borderStyle} onClick={onClick}>
+                <span style={{ fontSize: "60cqw" }}>
+                    {getSpaceIcon()}
+                </span>
+            </div>
         </div>
     )
 }

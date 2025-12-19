@@ -1,28 +1,26 @@
 import { useState } from "react";
 import { BoardComp } from "./components/BoardComp";
-import type { Space } from "./minesweeper/types";
+import type { Move, Board } from "./minesweeper/types";
 import { getNewBoard } from "./minesweeper/boardGenerator";
 
 import "./index.css";
+import { applyMove } from "./minesweeper/minesweeper";
 
 export function App() {
   const rows = 20
   const cols = 20
-  const bombs = 20
-  const [spaces, setSpaces] = useState<Space[][]>(getNewBoard(rows, cols, bombs).grid)
+  const bombs = 40
+  const [board, setBoard] = useState(getNewBoard(cols, rows, bombs))
 
-  const onOpen = (pos: [number, number]) => {
-    const newSpaces = spaces.map((row, ridx) => row.map((s, cidx) => {
-      if (ridx == pos[0] && cidx == pos[1]) {
-        return {
-          ...s,
-          isOpen: true,
-        }
-      } else {
-        return s
-      }
-    }))
-    setSpaces(newSpaces)
+  const onOpen = (move: Move) => {
+    let newBoard: Board | null = board
+    if (board.gameState == "NEW" && move.action == "POP") {
+      newBoard = getNewBoard(cols, rows, bombs, move.coord)
+    }
+    newBoard = applyMove(newBoard, move)
+    if (newBoard != null) {
+      setBoard(newBoard)
+    }
   }
 
   return (
@@ -30,7 +28,7 @@ export function App() {
       <BoardComp
         rows={rows}
         cols={cols}
-        spaces={spaces}
+        board={board}
         onOpen={onOpen}
       />
     </div>

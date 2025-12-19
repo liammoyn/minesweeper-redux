@@ -3,11 +3,6 @@ import type { Space, Board, Coord } from "./types";
 
 const generateGrid = (width: number, height: number, bombs: number, freeCoord?: Coord): Space[][] => {
     let totalSpaces = width * height;
-    let insertSpot = totalSpaces
-    if (freeCoord) {
-        totalSpaces -= 1
-        insertSpot = freeCoord.row * width + freeCoord.col
-    }
     const spaceList: Space[] = new Array(totalSpaces)
         .fill({ isOpen: false, isBomb: false, isFlagged: false })
         .map((s, idx) => {
@@ -28,12 +23,29 @@ const generateGrid = (width: number, height: number, bombs: number, freeCoord?: 
         return list;
     }
     const randomizedList = randomize(spaceList)
+    if (freeCoord) {
+        const insertSpot = freeCoord.row * width + freeCoord.col
+        if (randomizedList[insertSpot]?.isBomb) {
+            let swapSpot = Math.floor(Math.random() * (width * height - bombs))
+            for (let i = 0; i < randomizedList.length; i++) {
+                if (!randomizedList[i]!.isBomb) {
+                    if (swapSpot == 0) {
+                        const temp = randomizedList[i]!
+                        randomizedList[i] = randomizedList[insertSpot]!
+                        randomizedList[insertSpot] = temp
+                        break
+                    } else {
+                        swapSpot -= 1
+                    }
+                }
+            }
+        }
+    }
     let emptyGrid: Space[][] = new Array(height).fill(undefined)
     emptyGrid = emptyGrid.map(_ => new Array(width).fill(undefined))
     const spaceGrid = randomizedList.reduce((acc, cur, idx) => {
-        const adjustedIdx = idx >= insertSpot ? idx + 1 : idx
-        const row = Math.floor(adjustedIdx / width);
-        const col = adjustedIdx % width;
+        const row = Math.floor(idx / width);
+        const col = idx % width;
         acc[row]![col] = {
             ...cur,
             row: row,
@@ -44,11 +56,11 @@ const generateGrid = (width: number, height: number, bombs: number, freeCoord?: 
     return updateSpaceCoordsAndBombsNear(spaceGrid)
 }
 
-export const getNewBoard = (width: number, height: number, bombs: number): Board => {
+export const getNewBoard = (width: number, height: number, bombs: number, freeCoord?: Coord): Board => {
     if (width < 3 || height < 3 || bombs < 1 || bombs >= width * height) {
         throw Error('Illegal arguments')
     }
-    const grid = generateGrid(width, height, bombs);
+    const grid = generateGrid(width, height, bombs, freeCoord);
     return {
         grid,
         gameState: "NEW"

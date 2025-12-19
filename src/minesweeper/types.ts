@@ -13,7 +13,7 @@ export interface Coord {
 }
 
 export interface Move {
-    coord: Coord | null,
+    coord: Coord,
     action: "POP" | "FLAG"
 }
 
