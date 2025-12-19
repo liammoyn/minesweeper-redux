@@ -1,0 +1,51 @@
+export interface Displayer {
+    displayBoard: (board: Board) => Promise<void>
+}
+
+export interface Player {
+    pickCell: (board: Board) => Promise<Move>
+    newGame: (board: Board) => Promise<void>
+};
+
+export interface Coord {
+    row: number,
+    col: number
+}
+
+export interface Move {
+    coord: Coord | null,
+    action: "POP" | "FLAG"
+}
+
+export interface Space {
+    isOpen: boolean,
+    isBomb: boolean,
+    bombsNear: number,
+    isFlagged: boolean,
+    row: number,
+    col: number
+    highlightColor: string | null,
+}
+
+export type GameState = "IN_PROGRESS" | "NEW" | "WON" | "LOST"
+
+export interface Board {
+    grid: Space[][],
+    gameState: GameState,
+}
+
+export interface BenchmarkResult {
+    initialBoard: Board,
+    results: {
+        [playerId: string]: GameState
+    }
+}
+
+export type BenchmarkResults = BenchmarkResult[]
+
+export interface BoardConfiguration {
+    height: number,
+    width: number,
+    bombs: number,
+    gridString?: string,
+}
