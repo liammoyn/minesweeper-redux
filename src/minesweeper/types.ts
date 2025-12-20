@@ -53,18 +53,10 @@ export interface BoardConfiguration {
     gridString?: string,
 }
 
-export interface BoundingBox {
-    minRow: number;
-    maxRow: number;
-    minCol: number;
-    maxCol: number;
-}
-
 export interface RevealAnimation {
     id: string;
     clickCoord: Coord;
     revealedCoords: Coord[];
-    boundingBox: BoundingBox;
 }
 
 export interface ApplyMoveResult {
