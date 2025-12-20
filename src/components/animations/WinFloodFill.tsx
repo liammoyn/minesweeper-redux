@@ -25,11 +25,11 @@ interface CenterCellFillProps {
 // Speed in cells per second
 const WAVE_SPEED = 25;
 // Duration of each cell's sweep animation in ms
-const FILL_DURATION = 80;
+const FILL_DURATION = 120;
 // Duration of the center cell's grow animation in ms
-const CENTER_FILL_DURATION = 40;
+const CENTER_FILL_DURATION = 120;
 // Duration of fade out in ms
-const FADE_DURATION = 300;
+const FADE_DURATION = 1000;
 
 // Green color for win animation
 const FILL_COLOR = "rgba(34, 197, 94, 0.2)";
