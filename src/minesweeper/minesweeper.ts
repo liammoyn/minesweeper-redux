@@ -1,7 +1,7 @@
 import { getAdjacentCoords, getAdjacentTs, onGrid } from "../utils/gridUtils";
 import { copyBoard } from "./boardGenerator";
 import { getStringFromBoard } from "./boardStringInterpretor";
-import type { Board, Player, Move, Coord, Displayer, GameState } from "./types";
+import type { Board, Player, Move, Coord, Displayer, GameState, ApplyMoveResult } from "./types";
 
 const minesweeper = async (initialBoard: Board, displayer: Displayer, player: Player): Promise<GameState> => {
     let board = copyBoard(initialBoard);
@@ -35,7 +35,7 @@ const runMove = async (displayer: Displayer, board: Board, player: Player): Prom
     await displayBoard(displayer, board)
     const move: Move = await makeMove(board, player);
     await displayBoard(displayer, board)
-    return applyMove(board, move);
+    return applyMove(board, move).board;
 }
 
 const displayBoard = (displayer: Displayer, board: Board): Promise<void> => {
@@ -50,36 +50,40 @@ const makeMove = (board: Board, player: Player): Promise<Move> => {
     return player.pickCell(board)
 }
 
-export const applyMove = (board: Board, move: Move): Board | null => {
+export const applyMove = (board: Board, move: Move): ApplyMoveResult => {
     if (move?.coord == null || !onGrid(board.grid, move.coord)) {
         console.error(`Given coord not on grid ${move?.coord?.col}, ${move?.coord?.row}`)
-        return null;
+        return { board: null, revealedCoords: [] };
     }
     const { row, col } = move.coord;
     const nextSpace = board.grid[row]![col]!;
 
     if (move.action === "FLAG") {
-        if (nextSpace.isOpen) { 
+        if (nextSpace.isOpen) {
             console.log(`Given space that's already open for flag [${move.coord.col}, ${move.coord.row}]`);
-            return board;
+            return { board, revealedCoords: [] };
         }
         const newGrid = board.grid;
         const flagDiff = nextSpace.isFlagged ? -1 : 1
         newGrid[row]![col]!.isFlagged = !nextSpace.isFlagged;
         return {
-            ...board,
-            grid: newGrid,
-            flags: board.flags + flagDiff
+            board: {
+                ...board,
+                grid: newGrid,
+                flags: board.flags + flagDiff
+            },
+            revealedCoords: []
         }
     }
 
     // Pop new spaces
     const newGrid = board.grid
     const queue: Coord[] = []
+    const revealedCoords: Coord[] = []
 
     if (move.action === "CHORD") {
         if (!nextSpace.isOpen) {
-            return board
+            return { board, revealedCoords: [] }
         }
         // If nextSpace.bombsNear == adjacent flags
         const adjacentSpaces = getAdjacentTs(move.coord, newGrid)
@@ -89,18 +93,20 @@ export const applyMove = (board: Board, move: Move): Board | null => {
             adjacentSpaces
                 .filter(s => !s.isOpen && !s.isFlagged)
                 .forEach(s => queue.push({ row: s.row, col: s.col }))
+            revealedCoords.push(move.coord)
         } else {
-            return board
+            return { board, revealedCoords: [] }
         }
     } else {
         queue.push(move.coord)
     }
-    
+
     let newState: GameState = "IN_PROGRESS"
     while (queue.length > 0) {
         const next = queue.shift() as Coord
         if (!onGrid(newGrid, next) || newGrid[next.row]![next.col]!.isOpen) { continue; }
         newGrid[next.row]![next.col]!.isOpen = true;
+        revealedCoords.push({ row: next.row, col: next.col });
         if (newGrid[next.row]![next.col]!.isBomb) {
             newState = "LOST"
             continue;
@@ -120,11 +126,14 @@ export const applyMove = (board: Board, move: Move): Board | null => {
         })
         newState = gameWon ? "WON" : "IN_PROGRESS";
     }
-    
+
     return {
-        ...board,
-        grid: newGrid,
-        gameState: newState,
+        board: {
+            ...board,
+            grid: newGrid,
+            gameState: newState,
+        },
+        revealedCoords
     };
 }
 

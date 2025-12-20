@@ -52,3 +52,22 @@ export interface BoardConfiguration {
     bombs: number,
     gridString?: string,
 }
+
+export interface BoundingBox {
+    minRow: number;
+    maxRow: number;
+    minCol: number;
+    maxCol: number;
+}
+
+export interface RevealAnimation {
+    id: string;
+    clickCoord: Coord;
+    revealedCoords: Coord[];
+    boundingBox: BoundingBox;
+}
+
+export interface ApplyMoveResult {
+    board: Board | null;
+    revealedCoords: Coord[];
+}

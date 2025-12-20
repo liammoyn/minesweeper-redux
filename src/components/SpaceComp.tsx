@@ -78,7 +78,7 @@ export const SpaceComp = ({ space, coord, onOpen }: SpaceCompProps) => {
     const textStyle = space.isOpen ? { fontSize: "60cqw" } : { fontSize: "50cqw" }
 
     return (
-        <div className="@container">
+        <div className="@container relative z-10">
             <div className={style} style={borderStyle} onClick={onClick} onContextMenu={onRightClick}>
                 <span style={textStyle}>
                     {getSpaceIcon()}
