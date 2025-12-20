@@ -36,7 +36,7 @@ export const StatusComp = ({ board }: StatusCompProps) => {
     const style = "font-mono text-black h-full border-2 border-neutral-700 px-4 grid grid-cols-3 " + bgColorClass
     return (
         <div className={style}>
-            <div>99</div>
+            <div>{board.bombs - board.flags}</div>
             <div>{gameStatus}</div>
             <TimerComp board={board} />
         </div>

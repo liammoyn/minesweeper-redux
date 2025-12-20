@@ -14,7 +14,7 @@ export interface Coord {
 
 export interface Move {
     coord: Coord,
-    action: "POP" | "FLAG"
+    action: "POP" | "FLAG" | "CHORD"
 }
 
 export interface Space {
@@ -33,6 +33,8 @@ export interface Board {
     grid: Space[][],
     gameState: GameState,
     startTime: number,
+    flags: number,
+    bombs: number,
 }
 
 export interface BenchmarkResult {

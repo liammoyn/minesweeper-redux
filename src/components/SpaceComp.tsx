@@ -21,8 +21,8 @@ const openBlankColor = (num: number): string => {
 }
 
 export const SpaceComp = ({ space, coord, onOpen }: SpaceCompProps) => {
-    const baseStyles = "aspect-square border flex items-center justify-center border-gray-400"
-    const openStyles = "bg-gray-300/0 border-0.5 font-bold select-none"
+    const baseStyles = "aspect-square border flex items-center justify-center border-gray-400 font-bold select-none"
+    const openStyles = "bg-gray-300/0 border-0.5"
     const closedStyles = "bg-gray-300 border-t-gray-100 border-l-gray-100 hover:bg-gray-200 cursor-pointer active:bg-gray-400 active:border-l-gray-500 active:border-t-gray-500"
 
     let style = baseStyles + " "
@@ -39,12 +39,33 @@ export const SpaceComp = ({ space, coord, onOpen }: SpaceCompProps) => {
                 action: "POP"
             }
             onOpen(move)
+        } else if (space.bombsNear > 0) {
+            const move: Move = {
+                coord: coord,
+                action: "CHORD"
+            }
+            onOpen(move)
+        }
+    }
+
+    const onRightClick = (event: React.MouseEvent) => {
+        event.preventDefault()
+        if (!space.isOpen) {
+            const move: Move = {
+                coord: coord,
+                action: "FLAG"
+            }
+            onOpen(move)
         }
     }
 
     const getSpaceIcon = () => {
         if (!space.isOpen) {
-            return <></>
+            if (space.isFlagged) {
+                return <>F</>
+            } else {
+                return <></>
+            }
         } else if (space.isBomb) {
             return <>X</>
         } else if (space.bombsNear > 0) {
@@ -54,11 +75,12 @@ export const SpaceComp = ({ space, coord, onOpen }: SpaceCompProps) => {
     }
 
     const borderStyle = space.isOpen ? {} : { borderWidth: "10cqw" }
+    const textStyle = space.isOpen ? { fontSize: "60cqw" } : { fontSize: "50cqw" }
 
     return (
         <div className="@container">
-            <div className={style} style={borderStyle} onClick={onClick}>
-                <span style={{ fontSize: "60cqw" }}>
+            <div className={style} style={borderStyle} onClick={onClick} onContextMenu={onRightClick}>
+                <span style={textStyle}>
                     {getSpaceIcon()}
                 </span>
             </div>
