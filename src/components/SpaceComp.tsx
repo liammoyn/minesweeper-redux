@@ -1,4 +1,6 @@
 import type { Space, Move, Coord } from "@/minesweeper/types";
+import { SunIcon, FlagIcon } from '@heroicons/react/24/solid';
+// import { FlagIcon } from '@heroicons/react/24/outline';
 
 interface SpaceCompProps {
     space: Space;
@@ -60,16 +62,22 @@ export const SpaceComp = ({ space, coord, onOpen }: SpaceCompProps) => {
     }
 
     const getSpaceIcon = () => {
+        const flagEl = <FlagIcon className="absolute inset-0 m-auto w-2/3 h-2/3 text-orange-600" />
+        const bombEl = <SunIcon className="absolute inset-0 w-full h-full text-gray-700" />
+        const numEl = <>{space.bombsNear}</>
         if (!space.isOpen) {
-            if (space.isFlagged) {
-                return <>F</>
+            // TODO: Show if game is over
+            if (space.isBomb && false) {
+                return bombEl
+            } else if (space.isFlagged) {
+                return flagEl
             } else {
                 return <></>
             }
         } else if (space.isBomb) {
-            return <>X</>
+            return bombEl
         } else if (space.bombsNear > 0) {
-            return <>{space.bombsNear}</>
+            return numEl
         }
         return <></>
     }
