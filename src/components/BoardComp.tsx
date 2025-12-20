@@ -23,6 +23,7 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
     const gapSize = "32px"
     const boardHeight = `calc(100vh - 2 * ${gapSize})`
     const boardWidth = `min(90vw, calc(${boardHeight} * ${cols} / ${rows}))`
+    const isGameOver = board.gameState == "WON" || board.gameState == "LOST"
 
     return (
         <div className="h-screen flex flex-col">
@@ -65,6 +66,7 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
                                 key={`${ri}-${ci}`}
                                 space={s}
                                 coord={{ row: ri, col: ci }}
+                                isGameOver={isGameOver}
                                 onOpen={onOpen}
                             />
                         ))

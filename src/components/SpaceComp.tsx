@@ -5,6 +5,7 @@ import { SunIcon, FlagIcon } from '@heroicons/react/24/solid';
 interface SpaceCompProps {
     space: Space;
     coord: Coord;
+    isGameOver: boolean;
     onOpen: (m: Move) => void,
 }
 
@@ -22,19 +23,24 @@ const openBlankColor = (num: number): string => {
     return ""
 }
 
-export const SpaceComp = ({ space, coord, onOpen }: SpaceCompProps) => {
+export const SpaceComp = ({ space, coord, isGameOver, onOpen }: SpaceCompProps) => {
     const baseStyles = "aspect-square border flex items-center justify-center border-gray-400 font-bold select-none"
-    const openStyles = "bg-gray-300/0 border-0.5"
-    const closedStyles = "bg-gray-300 border-t-gray-100 border-l-gray-100 hover:bg-gray-200 cursor-pointer active:bg-gray-400 active:border-l-gray-500 active:border-t-gray-500"
+    const openStyles = " bg-gray-300/0 border-0.5"
+    const closedStyles = " bg-gray-300 border-t-gray-100 border-l-gray-100"
+    const clickableStyles = " cursor-pointer hover:bg-gray-200 active:bg-gray-400 active:border-l-gray-500 active:border-t-gray-500"
 
-    let style = baseStyles + " "
+    let style = baseStyles
     if (space.isOpen) {
         style += (openStyles + " " + openBlankColor(space.bombsNear!))
     } else {
         style += closedStyles
+        if (!isGameOver) {
+            style += clickableStyles
+        }
     }
 
     const onClick = () => {
+        if (isGameOver) { return; }
         if (!space.isOpen) {
             const move: Move = {
                 coord: coord,
@@ -52,6 +58,7 @@ export const SpaceComp = ({ space, coord, onOpen }: SpaceCompProps) => {
 
     const onRightClick = (event: React.MouseEvent) => {
         event.preventDefault()
+        if (isGameOver) { return; }
         if (!space.isOpen) {
             const move: Move = {
                 coord: coord,

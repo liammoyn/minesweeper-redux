@@ -12,9 +12,9 @@ export const StatusComp = ({ board }: StatusCompProps) => {
         if (gameStatus == "NEW") {
             return "Ready"
         } else if (gameStatus == "LOST") {
-            return "Lost"
+            return "Game Lost"
         } else if (gameStatus == "WON") {
-            return "Won!"
+            return "You Win!"
         } else {
             return "In progress"
         }
