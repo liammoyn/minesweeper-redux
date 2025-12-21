@@ -8,6 +8,10 @@ interface SpaceCompProps {
     isGameOver: boolean;
     onOpen: (m: Move) => void;
     showBomb: boolean;
+    onDragStart: (c: Coord) => void;
+    onDragEnter: (c: Coord) => void;
+    onDragEnd: (c: Coord, isOpen: boolean) => void;
+    isInDragSelection: boolean;
 }
 
 const openBlankColor = (num: number): string => {
@@ -24,11 +28,12 @@ const openBlankColor = (num: number): string => {
     return ""
 }
 
-export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb }: SpaceCompProps) => {
+export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb, onDragStart, onDragEnter, onDragEnd, isInDragSelection }: SpaceCompProps) => {
     const baseStyles = "aspect-square border flex items-center justify-center border-gray-400 font-bold select-none"
     const openStyles = " bg-gray-300/0 border-0.5"
     const closedStyles = " bg-gray-300 border-t-gray-100 border-l-gray-100"
     const clickableStyles = " cursor-pointer hover:bg-gray-200 active:bg-gray-400 active:border-l-gray-500 active:border-t-gray-500"
+    const draggedStyles = " bg-gray-400 border-l-gray-500 border-t-gray-500"
 
     let style = baseStyles
     if (space.isOpen) {
@@ -37,6 +42,9 @@ export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb }: SpaceC
         style += closedStyles
         if (!isGameOver) {
             style += clickableStyles
+        }
+        if (isInDragSelection) {
+            style += draggedStyles
         }
     }
 
@@ -94,7 +102,15 @@ export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb }: SpaceC
 
     return (
         <div className="@container relative z-10">
-            <div className={style} style={borderStyle} onClick={onClick} onContextMenu={onRightClick}>
+            <div
+                className={style}
+                style={borderStyle}
+                onClick={onClick}
+                onContextMenu={onRightClick}
+                onMouseDown={() => onDragStart(coord)}
+                onMouseEnter={() => onDragEnter(coord)}
+                onMouseUp={() => onDragEnd(coord, space.isOpen)}
+            >
                 <span style={textStyle}>
                     {getSpaceIcon()}
                 </span>
