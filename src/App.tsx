@@ -4,6 +4,7 @@ import type { Move, Board } from "./minesweeper/types";
 import { getNewBoard } from "./minesweeper/boardGenerator";
 import { useRevealAnimations } from "./hooks/useRevealAnimations";
 import { useGameEndAnimation } from "./hooks/useGameEndAnimation";
+import { useBombSpreadAnimation } from "./hooks/useBombSpreadAnimation";
 
 import "./index.css";
 import { applyMove } from "./minesweeper/minesweeper";
@@ -21,6 +22,7 @@ export function App() {
 
   const { animations, triggerAnimation, removeAnimation, clearAnimations } = useRevealAnimations()
   const { gameEndAnimation, triggerGameEndAnimation, clearGameEndAnimation } = useGameEndAnimation()
+  const { bombSpreadAnimation, triggerBombSpreadAnimation, clearBombSpreadAnimation } = useBombSpreadAnimation()
 
   useEffect(() => {
     const updateMetrics = () => {
@@ -43,8 +45,9 @@ export function App() {
       setBoard(getNewBoard(cols, rows, bombs))
       clearAnimations()
       clearGameEndAnimation()
+      clearBombSpreadAnimation()
     }
-  }, [clearAnimations, clearGameEndAnimation]);
+  }, [clearAnimations, clearGameEndAnimation, clearBombSpreadAnimation]);
 
   const onOpen = useCallback((move: Move) => {
     let targetBoard: Board = board
@@ -67,9 +70,10 @@ export function App() {
       // Trigger lose animation if game was just lost
       if (result.board.gameState === "LOST" && board.gameState !== "LOST") {
         triggerGameEndAnimation(move.coord, result.board, 'lose')
+        triggerBombSpreadAnimation(move.coord, result.board)
       }
     }
-  }, [board, triggerAnimation, triggerGameEndAnimation]);
+  }, [board, triggerAnimation, triggerGameEndAnimation, triggerBombSpreadAnimation]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -92,6 +96,8 @@ export function App() {
         onAnimationComplete={removeAnimation}
         gameEndAnimation={gameEndAnimation}
         onGameEndAnimationComplete={clearGameEndAnimation}
+        bombSpreadAnimation={bombSpreadAnimation}
+        onBombSpreadAnimationComplete={clearBombSpreadAnimation}
       />
     </div>
   );

@@ -121,7 +121,7 @@ const CellFill = ({ coord, startCoord, cellSize, delay, fillDuration, fadeDurati
                 backgroundColor: fillColor,
                 opacity,
                 pointerEvents: "none",
-                zIndex: 5,
+                zIndex: 15,
             }}
         />
     );
@@ -187,7 +187,7 @@ const CenterCellFill = ({ coord, cellSize, fillDuration, fadeDuration, fillColor
                 backgroundColor: fillColor,
                 opacity,
                 pointerEvents: "none",
-                zIndex: 5,
+                zIndex: 15,
             }}
         />
     );

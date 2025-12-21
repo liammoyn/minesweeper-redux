@@ -1,11 +1,13 @@
 import { forwardRef } from "react"
 import type { Board, Move, RevealAnimation } from "@/minesweeper/types"
 import type { GameEndAnimation } from "@/hooks/useGameEndAnimation"
+import type { BombSpreadAnimation as BombSpreadAnimationType } from "@/hooks/useBombSpreadAnimation"
 import { SpaceComp } from "./SpaceComp"
 import { StatusComp } from "./StatusComp"
 import { RevealFloodFill } from "./animations/RevealFloodFill"
 import { WinFloodFill } from "./animations/WinFloodFill"
 import { LoseFloodFill } from "./animations/LoseFloodFill"
+import { BombSpreadAnimation } from "./animations/BombSpreadAnimation"
 
 interface BoardCompProps {
     rows: number,
@@ -17,10 +19,12 @@ interface BoardCompProps {
     onAnimationComplete: (id: string) => void,
     gameEndAnimation: GameEndAnimation | null,
     onGameEndAnimationComplete: () => void,
+    bombSpreadAnimation: BombSpreadAnimationType | null,
+    onBombSpreadAnimationComplete: () => void,
 }
 
 export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref) => {
-    const { rows, cols, board, onOpen, animations, cellSize, onAnimationComplete, gameEndAnimation, onGameEndAnimationComplete } = props
+    const { rows, cols, board, onOpen, animations, cellSize, onAnimationComplete, gameEndAnimation, onGameEndAnimationComplete, bombSpreadAnimation, onBombSpreadAnimationComplete } = props
     const gapSize = "32px"
     const boardHeight = `calc(100vh - 2 * ${gapSize})`
     const boardWidth = `min(90vw, calc(${boardHeight} * ${cols} / ${rows}))`
@@ -68,6 +72,14 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
                             openCells={gameEndAnimation.openCells}
                             cellSize={cellSize}
                             onComplete={onGameEndAnimationComplete}
+                        />
+                    )}
+                    {bombSpreadAnimation && (
+                        <BombSpreadAnimation
+                            board={bombSpreadAnimation.board}
+                            clickedCoord={bombSpreadAnimation.clickedCoord}
+                            cellSize={cellSize}
+                            onComplete={onBombSpreadAnimationComplete}
                         />
                     )}
                     {board.grid.map((row, ri) =>

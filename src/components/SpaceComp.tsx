@@ -73,11 +73,10 @@ export const SpaceComp = ({ space, coord, isGameOver, onOpen }: SpaceCompProps) 
         const bombEl = <SunIcon className="absolute inset-0 w-full h-full text-gray-700" />
         const numEl = <>{space.bombsNear}</>
         if (!space.isOpen) {
-            // TODO: Show if game is over
-            if (space.isBomb && false) {
-                return bombEl
-            } else if (space.isFlagged) {
+            if (space.isFlagged) {
                 return flagEl
+            } else if (space.isBomb && isGameOver) {
+                return bombEl
             } else {
                 return <></>
             }
