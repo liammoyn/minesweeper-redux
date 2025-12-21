@@ -28,7 +28,7 @@ export const SpaceComp = ({ space, coord, isGameOver, onOpen }: SpaceCompProps) 
     const openStyles = " bg-gray-300/0 border-0.5"
     const closedStyles = " bg-gray-300 border-t-gray-100 border-l-gray-100"
     const clickableStyles = " cursor-pointer hover:bg-gray-200 active:bg-gray-400 active:border-l-gray-500 active:border-t-gray-500"
-    space.isOpen = true;
+
     let style = baseStyles
     if (space.isOpen) {
         style += (openStyles + " " + openBlankColor(space.bombsNear!))
