@@ -66,14 +66,12 @@ export const BombSpreadAnimation = ({
 
                 const adjacentClosedCells = getAdjacentClosedCells(board, { row: ri, col: ci });
 
-                // Only create animation if there are adjacent closed cells
-                if (adjacentClosedCells.length > 0) {
-                    animations.push({
-                        bombCoord: { row: ri, col: ci },
-                        adjacentClosedCells,
-                        startDelay: BASE_DELAY + Math.random() * MAX_RANDOM_OFFSET,
-                    });
-                }
+                // Always include the bomb, even if no adjacent closed cells
+                animations.push({
+                    bombCoord: { row: ri, col: ci },
+                    adjacentClosedCells,
+                    startDelay: BASE_DELAY + Math.random() * MAX_RANDOM_OFFSET,
+                });
             });
         });
 
