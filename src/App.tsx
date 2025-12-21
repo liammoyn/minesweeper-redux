@@ -3,7 +3,7 @@ import { BoardComp } from "./components/BoardComp";
 import type { Move, Board } from "./minesweeper/types";
 import { getNewBoard } from "./minesweeper/boardGenerator";
 import { useRevealAnimations } from "./hooks/useRevealAnimations";
-import { useWinAnimation } from "./hooks/useWinAnimation";
+import { useGameEndAnimation } from "./hooks/useGameEndAnimation";
 
 import "./index.css";
 import { applyMove } from "./minesweeper/minesweeper";
@@ -20,7 +20,7 @@ export function App() {
   } | null>(null)
 
   const { animations, triggerAnimation, removeAnimation, clearAnimations } = useRevealAnimations()
-  const { winAnimation, triggerWinAnimation, clearWinAnimation } = useWinAnimation()
+  const { gameEndAnimation, triggerGameEndAnimation, clearGameEndAnimation } = useGameEndAnimation()
 
   useEffect(() => {
     const updateMetrics = () => {
@@ -42,9 +42,9 @@ export function App() {
     if (event.key === ' ') {
       setBoard(getNewBoard(cols, rows, bombs))
       clearAnimations()
-      clearWinAnimation()
+      clearGameEndAnimation()
     }
-  }, [clearAnimations, clearWinAnimation]);
+  }, [clearAnimations, clearGameEndAnimation]);
 
   const onOpen = useCallback((move: Move) => {
     let targetBoard: Board = board
@@ -61,10 +61,15 @@ export function App() {
 
       // Trigger win animation if game was just won
       if (result.board.gameState === "WON" && board.gameState !== "WON") {
-        triggerWinAnimation(move.coord, result.board)
+        triggerGameEndAnimation(move.coord, result.board, 'win')
+      }
+
+      // Trigger lose animation if game was just lost
+      if (result.board.gameState === "LOST" && board.gameState !== "LOST") {
+        triggerGameEndAnimation(move.coord, result.board, 'lose')
       }
     }
-  }, [board, triggerAnimation, triggerWinAnimation]);
+  }, [board, triggerAnimation, triggerGameEndAnimation]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -85,8 +90,8 @@ export function App() {
         animations={animations}
         cellSize={boardMetrics?.cellSize ?? 0}
         onAnimationComplete={removeAnimation}
-        winAnimation={winAnimation}
-        onWinAnimationComplete={clearWinAnimation}
+        gameEndAnimation={gameEndAnimation}
+        onGameEndAnimationComplete={clearGameEndAnimation}
       />
     </div>
   );

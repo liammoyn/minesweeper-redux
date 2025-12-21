@@ -1,10 +1,11 @@
 import { forwardRef } from "react"
 import type { Board, Move, RevealAnimation } from "@/minesweeper/types"
-import type { WinAnimation } from "@/hooks/useWinAnimation"
+import type { GameEndAnimation } from "@/hooks/useGameEndAnimation"
 import { SpaceComp } from "./SpaceComp"
 import { StatusComp } from "./StatusComp"
 import { RevealFloodFill } from "./animations/RevealFloodFill"
 import { WinFloodFill } from "./animations/WinFloodFill"
+import { LoseFloodFill } from "./animations/LoseFloodFill"
 
 interface BoardCompProps {
     rows: number,
@@ -14,12 +15,12 @@ interface BoardCompProps {
     animations: RevealAnimation[],
     cellSize: number,
     onAnimationComplete: (id: string) => void,
-    winAnimation: WinAnimation | null,
-    onWinAnimationComplete: () => void,
+    gameEndAnimation: GameEndAnimation | null,
+    onGameEndAnimationComplete: () => void,
 }
 
 export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref) => {
-    const { rows, cols, board, onOpen, animations, cellSize, onAnimationComplete, winAnimation, onWinAnimationComplete } = props
+    const { rows, cols, board, onOpen, animations, cellSize, onAnimationComplete, gameEndAnimation, onGameEndAnimationComplete } = props
     const gapSize = "32px"
     const boardHeight = `calc(100vh - 2 * ${gapSize})`
     const boardWidth = `min(90vw, calc(${boardHeight} * ${cols} / ${rows}))`
@@ -40,6 +41,7 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
                     ref={ref}
                     className="grid border-2 border-neutral-900 bg-gray-300 relative overflow-hidden"
                     style={{
+                        // TODO: Using 1fr leads to small inconsistencies in cell size when working with fractional board widths
                         gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
                         width: boardWidth,
                     }}
@@ -52,12 +54,20 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
                             onComplete={onAnimationComplete}
                         />
                     ))}
-                    {winAnimation && (
+                    {gameEndAnimation?.type === 'win' && (
                         <WinFloodFill
-                            startCoord={winAnimation.startCoord}
-                            openCells={winAnimation.openCells}
+                            startCoord={gameEndAnimation.startCoord}
+                            openCells={gameEndAnimation.openCells}
                             cellSize={cellSize}
-                            onComplete={onWinAnimationComplete}
+                            onComplete={onGameEndAnimationComplete}
+                        />
+                    )}
+                    {gameEndAnimation?.type === 'lose' && (
+                        <LoseFloodFill
+                            startCoord={gameEndAnimation.startCoord}
+                            openCells={gameEndAnimation.openCells}
+                            cellSize={cellSize}
+                            onComplete={onGameEndAnimationComplete}
                         />
                     )}
                     {board.grid.map((row, ri) =>
