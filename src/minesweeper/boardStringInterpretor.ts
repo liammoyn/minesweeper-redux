@@ -1,4 +1,4 @@
-import { updateSpaceCoordsAndBombsNear } from "../utils/gridUtils";
+import { getAdjacentTs, getAllSpaces, updateSpaceCoordsAndBombsNear } from "../utils/gridUtils";
 import type { Board, GameState, Space } from "./types";
 
 const factor = (num: number): number[] => {
@@ -66,9 +66,14 @@ const findGameState = (grid: Space[][]): GameState => {
 export const getBoardFromString = (input: string): Board => {
     const grid = getGridFromString(input);
     const gameState = findGameState(grid);
+    const flags = getAllSpaces(grid, (s) => s.isFlagged).length
+    const bombs = getAllSpaces(grid, (s) => s.isBomb).length
     return {
         grid,
         gameState,
+        startTime: 0,
+        flags,
+        bombs,
     }
 }
 

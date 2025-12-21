@@ -101,3 +101,9 @@ export const getCrossSection = (spaces: Space[], grid: Space[][], pred?: (s: Spa
     }
     return candidates
 }
+
+export const getAllSpaces = <T,> (grid: T[][], pred?: (item: T) => boolean): T[] => {
+    return grid.reduce((acc, row) => {
+        return [ ...acc, ...row.filter((cur) => pred ? pred(cur) : true) ]
+    }, [])
+}
