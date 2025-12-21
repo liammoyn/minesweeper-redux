@@ -22,20 +22,17 @@ interface BoardCompProps {
     onGameEndAnimationComplete: () => void,
     bombSpreadAnimation: BombSpreadAnimationType | null,
     onBombSpreadAnimationComplete: () => void,
+
+    revealedBombs: Set<string>,
+    handleBombRevealed: (c: Coord) => void,
 }
 
 export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref) => {
-    const { rows, cols, board, onOpen, cellSize, animations, onAnimationComplete, gameEndAnimation, onGameEndAnimationComplete, bombSpreadAnimation, onBombSpreadAnimationComplete } = props
+    const { rows, cols, board, onOpen, cellSize, animations, onAnimationComplete, gameEndAnimation, onGameEndAnimationComplete, bombSpreadAnimation, onBombSpreadAnimationComplete, revealedBombs, handleBombRevealed } = props
     const gapSize = "32px"
     const boardHeight = `calc(100vh - 2 * ${gapSize})`
     const boardWidth = `min(90vw, calc(${boardHeight} * ${cols} / ${rows}))`
     const isGameOver = board.gameState == "WON" || board.gameState == "LOST"
-
-    const [revealedBombs, setRevealedBombs] = useState<Set<string>>(new Set())
-
-    const handleBombRevealed = useCallback((coord: Coord) => {
-        setRevealedBombs((prev) => new Set(prev).add(`${coord.row}-${coord.col}`))
-    }, [])
 
     // Drag selection state
     const [isDragging, setIsDragging] = useState(false)

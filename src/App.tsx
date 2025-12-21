@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 import { BoardComp } from "./components/BoardComp";
-import type { Move, Board } from "./minesweeper/types";
+import type { Move, Board, Coord } from "./minesweeper/types";
 import { getNewBoard } from "./minesweeper/boardGenerator";
 import { useRevealAnimations } from "./hooks/useRevealAnimations";
 import { useGameEndAnimation } from "./hooks/useGameEndAnimation";
@@ -19,6 +19,11 @@ export function App() {
     offset: { x: number; y: number };
     cellSize: number;
   } | null>(null)
+  const [revealedBombs, setRevealedBombs] = useState<Set<string>>(new Set())
+
+  const handleBombRevealed = useCallback((coord: Coord) => {
+      setRevealedBombs((prev) => new Set(prev).add(`${coord.row}-${coord.col}`))
+  }, [])
 
   const { animations, triggerAnimation, removeAnimation, clearAnimations } = useRevealAnimations()
   const { gameEndAnimation, triggerGameEndAnimation, clearGameEndAnimation } = useGameEndAnimation()
@@ -46,6 +51,7 @@ export function App() {
       clearAnimations()
       clearGameEndAnimation()
       clearBombSpreadAnimation()
+      setRevealedBombs(new Set())
     }
   }, [clearAnimations, clearGameEndAnimation, clearBombSpreadAnimation]);
 
@@ -91,13 +97,15 @@ export function App() {
         cols={cols}
         board={board}
         onOpen={onOpen}
-        animations={animations}
         cellSize={boardMetrics?.cellSize ?? 0}
+        animations={animations}
         onAnimationComplete={removeAnimation}
         gameEndAnimation={gameEndAnimation}
         onGameEndAnimationComplete={clearGameEndAnimation}
         bombSpreadAnimation={bombSpreadAnimation}
         onBombSpreadAnimationComplete={clearBombSpreadAnimation}
+        revealedBombs={revealedBombs}
+        handleBombRevealed={handleBombRevealed}
       />
     </div>
   );
