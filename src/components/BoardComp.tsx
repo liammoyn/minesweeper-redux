@@ -1,5 +1,5 @@
-import { forwardRef } from "react"
-import type { Board, Move, RevealAnimation } from "@/minesweeper/types"
+import { forwardRef, useCallback, useState } from "react"
+import type { Board, Move, RevealAnimation, Coord } from "@/minesweeper/types"
 import type { GameEndAnimation } from "@/hooks/useGameEndAnimation"
 import type { BombSpreadAnimation as BombSpreadAnimationType } from "@/hooks/useBombSpreadAnimation"
 import { SpaceComp } from "./SpaceComp"
@@ -14,8 +14,9 @@ interface BoardCompProps {
     cols: number,
     board: Board,
     onOpen: (m: Move) => void,
-    animations: RevealAnimation[],
     cellSize: number,
+
+    animations: RevealAnimation[],
     onAnimationComplete: (id: string) => void,
     gameEndAnimation: GameEndAnimation | null,
     onGameEndAnimationComplete: () => void,
@@ -29,6 +30,13 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
     const boardHeight = `calc(100vh - 2 * ${gapSize})`
     const boardWidth = `min(90vw, calc(${boardHeight} * ${cols} / ${rows}))`
     const isGameOver = board.gameState == "WON" || board.gameState == "LOST"
+
+    const [revealedBombs, setRevealedBombs] = useState<Set<string>>(new Set())
+
+    const handleBombRevealed = useCallback((coord: Coord) => {
+        setRevealedBombs((prev) => new Set(prev).add(`${coord.row}-${coord.col}`))
+    }, [])
+    
 
     return (
         <div className="h-screen flex flex-col">
@@ -80,6 +88,7 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
                             clickedCoord={bombSpreadAnimation.clickedCoord}
                             cellSize={cellSize}
                             onComplete={onBombSpreadAnimationComplete}
+                            onBombRevealed={handleBombRevealed}
                         />
                     )}
                     {board.grid.map((row, ri) =>
@@ -90,6 +99,7 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
                                 coord={{ row: ri, col: ci }}
                                 isGameOver={isGameOver}
                                 onOpen={onOpen}
+                                showBomb={revealedBombs.has(`${ri}-${ci}`)}
                             />
                         ))
                     )}

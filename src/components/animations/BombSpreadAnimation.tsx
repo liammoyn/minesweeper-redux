@@ -7,20 +7,28 @@ interface BombSpreadAnimationProps {
     clickedCoord: Coord;
     cellSize: number;
     onComplete: () => void;
+    onBombRevealed: (coord: Coord) => void;
 }
 
 interface BombAnimation {
     bombCoord: Coord;
     adjacentClosedCells: Coord[];
+    startDelay: number;
 }
+
+// Timing constants
+const BASE_DELAY = 200; // Base delay before any animation starts
+const MAX_RANDOM_OFFSET = 3500; // Maximum additional random delay per bomb
 
 // Get adjacent cells (8-directional) that are closed
 const getAdjacentClosedCells = (board: Board, coord: Coord): Coord[] => {
     const cells: Coord[] = [];
     const directions = [
+        [-2, 0],
         [-1, -1], [-1, 0], [-1, 1],
-        [0, -1],          [0, 1],
+        [0, -2], [0, -1],          [0, 1], [0, 2],
         [1, -1],  [1, 0], [1, 1],
+        [2, 0]
     ];
 
     for (const [dr, dc] of directions) {
@@ -44,6 +52,7 @@ export const BombSpreadAnimation = ({
     clickedCoord,
     cellSize,
     onComplete,
+    onBombRevealed,
 }: BombSpreadAnimationProps) => {
     // Find all qualifying bombs and their adjacent closed cells
     const bombAnimations = useMemo((): BombAnimation[] => {
@@ -62,6 +71,7 @@ export const BombSpreadAnimation = ({
                     animations.push({
                         bombCoord: { row: ri, col: ci },
                         adjacentClosedCells,
+                        startDelay: BASE_DELAY + Math.random() * MAX_RANDOM_OFFSET,
                     });
                 }
             });
@@ -70,8 +80,28 @@ export const BombSpreadAnimation = ({
         return animations;
     }, [board, clickedCoord]);
 
+    // Track which animations have started (by index)
+    const [startedAnimations, setStartedAnimations] = useState<Set<number>>(new Set());
+
     // Track completed animations
     const [completedCount, setCompletedCount] = useState(0);
+
+    // Schedule each animation to start after its delay
+    useEffect(() => {
+        const timeouts: NodeJS.Timeout[] = [];
+
+        bombAnimations.forEach((anim, index) => {
+            const timeout = setTimeout(() => {
+                setStartedAnimations((prev) => new Set(prev).add(index));
+                onBombRevealed(anim.bombCoord);
+            }, anim.startDelay);
+            timeouts.push(timeout);
+        });
+
+        return () => {
+            timeouts.forEach((t) => clearTimeout(t));
+        };
+    }, [bombAnimations, onBombRevealed]);
 
     const handleAnimationComplete = useCallback(() => {
         setCompletedCount((prev) => prev + 1);
@@ -93,22 +123,24 @@ export const BombSpreadAnimation = ({
 
     return (
         <>
-            {bombAnimations.map((anim, index) => (
-                <FloodFill
-                    key={`bomb-spread-${anim.bombCoord.row}-${anim.bombCoord.col}`}
-                    startCoord={anim.bombCoord}
-                    cells={[anim.bombCoord, ...anim.adjacentClosedCells]}
-                    cellSize={cellSize}
-                    onComplete={handleAnimationComplete}
-                    keyPrefix={`bomb-spread-${index}`}
-                    waveSpeed={5}
-                    fillDuration={300}
-                    centerFillDuration={300}
-                    fadeDuration={1000}
-                    fillColor="rgba(251, 146, 60, 0.3)"
-                    centerFillColor="rgba(251, 146, 60, 0.5)"
-                />
-            ))}
+            {bombAnimations.map((anim, index) =>
+                startedAnimations.has(index) ? (
+                    <FloodFill
+                        key={`bomb-spread-${anim.bombCoord.row}-${anim.bombCoord.col}`}
+                        startCoord={anim.bombCoord}
+                        cells={[anim.bombCoord, ...anim.adjacentClosedCells]}
+                        cellSize={cellSize}
+                        onComplete={handleAnimationComplete}
+                        keyPrefix={`bomb-spread-${index}`}
+                        waveSpeed={5}
+                        fillDuration={300}
+                        centerFillDuration={300}
+                        fadeDuration={1000}
+                        fillColor="rgba(239, 68, 68, 0.3)"
+                        centerFillColor="rgba(239, 68, 68, 0.4)"
+                    />
+                ) : null
+            )}
         </>
     );
 };
