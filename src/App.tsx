@@ -15,10 +15,7 @@ export function App() {
   const bombs = 40
   const [board, setBoard] = useState(getNewBoard(cols, rows, bombs))
   const boardRef = useRef<HTMLDivElement>(null)
-  const [boardMetrics, setBoardMetrics] = useState<{
-    offset: { x: number; y: number };
-    cellSize: number;
-  } | null>(null)
+  const [cellSize, setCellSize] = useState<number>(0)
   const [revealedBombs, setRevealedBombs] = useState<Set<string>>(new Set())
 
   const handleBombRevealed = useCallback((coord: Coord) => {
@@ -33,10 +30,7 @@ export function App() {
     const updateMetrics = () => {
       if (boardRef.current) {
         const rect = boardRef.current.getBoundingClientRect()
-        setBoardMetrics({
-          offset: { x: rect.left, y: rect.top },
-          cellSize: rect.width / cols,
-        })
+        setCellSize(rect.width / cols)
       }
     }
 
@@ -97,7 +91,7 @@ export function App() {
         cols={cols}
         board={board}
         onOpen={onOpen}
-        cellSize={boardMetrics?.cellSize ?? 0}
+        cellSize={cellSize}
         animations={animations}
         onAnimationComplete={removeAnimation}
         gameEndAnimation={gameEndAnimation}
