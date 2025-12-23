@@ -8,6 +8,7 @@ interface SpaceCompProps {
     isGameOver: boolean;
     onOpen: (m: Move) => void;
     showBomb: boolean;
+    showFlag: boolean;
     onDragStart: (c: Coord) => void;
     onDragEnter: (c: Coord) => void;
     onDragEnd: (c: Coord, isOpen: boolean) => void;
@@ -28,7 +29,7 @@ const openBlankColor = (num: number): string => {
     return ""
 }
 
-export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb, onDragStart, onDragEnter, onDragEnd, isInDragSelection }: SpaceCompProps) => {
+export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb, showFlag, onDragStart, onDragEnter, onDragEnd, isInDragSelection }: SpaceCompProps) => {
     const baseStyles = "aspect-square border flex items-center justify-center border-gray-400 font-bold select-none"
     const openStyles = " bg-gray-300/0 border-0.5"
     const closedStyles = " bg-gray-300 border-t-gray-100 border-l-gray-100"
@@ -86,6 +87,8 @@ export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb, onDragSt
                 return flagEl
             } else if (space.isBomb && showBomb) {
                 return bombEl
+            } else if (space.isBomb && showFlag) {
+                return flagEl
             } else {
                 return <></>
             }

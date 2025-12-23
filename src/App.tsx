@@ -5,26 +5,33 @@ import { getNewBoard } from "./minesweeper/boardGenerator";
 import { useRevealAnimations } from "./hooks/useRevealAnimations";
 import { useGameEndAnimation } from "./hooks/useGameEndAnimation";
 import { useBombSpreadAnimation } from "./hooks/useBombSpreadAnimation";
+import { useFlagRevealAnimation } from "./hooks/useFlagRevealAnimation";
 
 import "./index.css";
 import { applyMove } from "./minesweeper/minesweeper";
 
 export function App() {
-  const rows = 20
-  const cols = 20
-  const bombs = 40
+  const rows = 10
+  const cols = 10
+  const bombs = 10
   const [board, setBoard] = useState(getNewBoard(cols, rows, bombs))
   const boardRef = useRef<HTMLDivElement>(null)
   const [cellSize, setCellSize] = useState<number>(0)
   const [revealedBombs, setRevealedBombs] = useState<Set<string>>(new Set())
+  const [revealedFlags, setRevealedFlags] = useState<Set<string>>(new Set())
 
   const handleBombRevealed = useCallback((coord: Coord) => {
       setRevealedBombs((prev) => new Set(prev).add(`${coord.row}-${coord.col}`))
   }, [])
 
+  const handleFlagRevealed = useCallback((coord: Coord) => {
+      setRevealedFlags((prev) => new Set(prev).add(`${coord.row}-${coord.col}`))
+  }, [])
+
   const { animations, triggerAnimation, removeAnimation, clearAnimations } = useRevealAnimations()
   const { gameEndAnimation, triggerGameEndAnimation, clearGameEndAnimation } = useGameEndAnimation()
   const { bombSpreadAnimation, triggerBombSpreadAnimation, clearBombSpreadAnimation } = useBombSpreadAnimation()
+  const { flagRevealAnimation, triggerFlagRevealAnimation, clearFlagRevealAnimation } = useFlagRevealAnimation()
 
   useEffect(() => {
     const updateMetrics = () => {
@@ -45,9 +52,11 @@ export function App() {
       clearAnimations()
       clearGameEndAnimation()
       clearBombSpreadAnimation()
+      clearFlagRevealAnimation()
       setRevealedBombs(new Set())
+      setRevealedFlags(new Set())
     }
-  }, [clearAnimations, clearGameEndAnimation, clearBombSpreadAnimation]);
+  }, [clearAnimations, clearGameEndAnimation, clearBombSpreadAnimation, clearFlagRevealAnimation]);
 
   const onOpen = useCallback((move: Move) => {
     let targetBoard: Board = board
@@ -65,6 +74,7 @@ export function App() {
       // Trigger win animation if game was just won
       if (result.board.gameState === "WON" && board.gameState !== "WON") {
         triggerGameEndAnimation(move.coord, result.board, 'win')
+        triggerFlagRevealAnimation(result.board)
       }
 
       // Trigger lose animation if game was just lost
@@ -73,7 +83,7 @@ export function App() {
         triggerBombSpreadAnimation(move.coord, result.board)
       }
     }
-  }, [board, triggerAnimation, triggerGameEndAnimation, triggerBombSpreadAnimation]);
+  }, [board, triggerAnimation, triggerGameEndAnimation, triggerBombSpreadAnimation, triggerFlagRevealAnimation]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -100,6 +110,10 @@ export function App() {
         onBombSpreadAnimationComplete={clearBombSpreadAnimation}
         revealedBombs={revealedBombs}
         handleBombRevealed={handleBombRevealed}
+        flagRevealAnimation={flagRevealAnimation}
+        onFlagRevealAnimationComplete={clearFlagRevealAnimation}
+        revealedFlags={revealedFlags}
+        handleFlagRevealed={handleFlagRevealed}
       />
     </div>
   );

@@ -2,12 +2,14 @@ import { forwardRef, useCallback, useState, useEffect } from "react"
 import type { Board, Move, RevealAnimation, Coord } from "@/minesweeper/types"
 import type { GameEndAnimation } from "@/hooks/useGameEndAnimation"
 import type { BombSpreadAnimation as BombSpreadAnimationType } from "@/hooks/useBombSpreadAnimation"
+import type { FlagRevealAnimation as FlagRevealAnimationType } from "@/hooks/useFlagRevealAnimation"
 import { SpaceComp } from "./SpaceComp"
 import { StatusComp } from "./StatusComp"
 import { RevealFloodFill } from "./animations/RevealFloodFill"
 import { WinFloodFill } from "./animations/WinFloodFill"
 import { LoseFloodFill } from "./animations/LoseFloodFill"
 import { BombSpreadAnimation } from "./animations/BombSpreadAnimation"
+import { FlagRevealAnimation } from "./animations/FlagRevealAnimation"
 
 interface BoardCompProps {
     rows: number,
@@ -25,10 +27,14 @@ interface BoardCompProps {
 
     revealedBombs: Set<string>,
     handleBombRevealed: (c: Coord) => void,
+    flagRevealAnimation: FlagRevealAnimationType | null,
+    onFlagRevealAnimationComplete: () => void,
+    revealedFlags: Set<string>,
+    handleFlagRevealed: (c: Coord) => void,
 }
 
 export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref) => {
-    const { rows, cols, board, onOpen, cellSize, animations, onAnimationComplete, gameEndAnimation, onGameEndAnimationComplete, bombSpreadAnimation, onBombSpreadAnimationComplete, revealedBombs, handleBombRevealed } = props
+    const { rows, cols, board, onOpen, cellSize, animations, onAnimationComplete, gameEndAnimation, onGameEndAnimationComplete, bombSpreadAnimation, onBombSpreadAnimationComplete, revealedBombs, handleBombRevealed, flagRevealAnimation, onFlagRevealAnimationComplete, revealedFlags, handleFlagRevealed } = props
     const gapSize = "32px"
     const boardHeight = `calc(100vh - 2 * ${gapSize})`
     const boardWidth = `min(90vw, calc(${boardHeight} * ${cols} / ${rows}))`
@@ -139,6 +145,14 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
                             onBombRevealed={handleBombRevealed}
                         />
                     )}
+                    {flagRevealAnimation && (
+                        <FlagRevealAnimation
+                            board={flagRevealAnimation.board}
+                            cellSize={cellSize}
+                            onComplete={onFlagRevealAnimationComplete}
+                            onFlagRevealed={handleFlagRevealed}
+                        />
+                    )}
                     {board.grid.map((row, ri) =>
                         row.map((s, ci) => (
                             <SpaceComp
@@ -148,6 +162,7 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
                                 isGameOver={isGameOver}
                                 onOpen={onOpen}
                                 showBomb={revealedBombs.has(`${ri}-${ci}`)}
+                                showFlag={revealedFlags.has(`${ri}-${ci}`)}
                                 onDragStart={handleDragStart}
                                 onDragEnter={handleDragEnter}
                                 onDragEnd={handleDragEnd}
