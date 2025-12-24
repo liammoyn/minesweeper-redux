@@ -15,10 +15,12 @@ export interface GameMetrics {
     chordMoves: number
     flagMoves: number
     dragMoves: number
+    dragSpaces: number
     // 3BVs
     bvsNeeded: number
     bvsLeft: number
     bvsPerMs: number
+    bvEfficiency: number
 }
 
 export interface MetricsState {

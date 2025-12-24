@@ -81,11 +81,17 @@ export const useGameMetrics = () => {
         const popMoves = moveHistory.filter(m => m.move.action === "POP").length
         const chordMoves = moveHistory.filter(m => m.move.action === "CHORD").length
         const flagMoves = moveHistory.filter(m => m.move.action === "FLAG").length
-        const dragMoves = moveHistory.filter(m => m.move.action === "DRAG").length
+
+        const dragMoveHistory = moveHistory.filter(m => m.move.action === "DRAG")
+        const dragMoves = dragMoveHistory.length
+        const dragSpaces = dragMoveHistory.reduce((acc, cur) => acc + cur.move.coords.length, 0)
 
         const bvsNeeded = calculate3BVs(finalBoard, true)
         const bvsLeft = calculate3BVs(finalBoard, false)
-        const bvsPerMs = (bvsNeeded - bvsLeft) / totalTimeMs
+        const bvsCleared = (bvsNeeded - bvsLeft)
+        const bvsPerMs = bvsCleared  / totalTimeMs
+
+        const bvEfficiency = bvsCleared / totalMoves
 
         return {
             // Time
@@ -97,10 +103,12 @@ export const useGameMetrics = () => {
             chordMoves,
             flagMoves,
             dragMoves,
+            dragSpaces,
             // 3BVs
             bvsNeeded,
             bvsLeft,
             bvsPerMs,
+            bvEfficiency,
         }
     }, [metricsState])
 
