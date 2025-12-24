@@ -62,16 +62,20 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
     }, [isDragging, board.grid, isGameOver])
 
     const handleDragEnd = useCallback((coord: Coord, cellIsOpen: boolean) => {
-        if (!isDragging) return
+        if (!isDragging || selectedCells.size < 2) return
         setIsDragging(false)
 
         // Only execute if ended on a closed, non-flagged cell
         const cell = board.grid[coord.row]?.[coord.col]
         if (!cellIsOpen && cell && !cell.isFlagged) {
             // Execute pop for each selected cell
-            selectedCells.forEach((key) => {
-                const [row, col] = key.split('-').map(Number)
-                onOpen({ coord: { row: row!, col: col! }, action: "POP" })
+            // TODO: Change this to its own move type
+            const coords = selectedCells.values()
+                .map(c => c.split("-").map(Number))
+                .map(c => ({ row: c[0]!, col: c[1]! }))
+            onOpen({
+                coords: [ ...coords ],
+                action: "DRAG"
             })
         }
 

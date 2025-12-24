@@ -49,17 +49,21 @@ export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb, showFlag
         }
     }
 
-    const onClick = () => {
+    const handleClick = () => {
+        console.log("Click")
+        console.log(space)
         if (isGameOver) { return; }
         if (!space.isOpen) {
+            console.log("Pop")
             const move: Move = {
-                coord: coord,
+                coords: [coord],
                 action: "POP"
             }
             onOpen(move)
         } else if (space.bombsNear > 0) {
+            console.log("Chording")
             const move: Move = {
-                coord: coord,
+                coords: [coord],
                 action: "CHORD"
             }
             onOpen(move)
@@ -71,7 +75,7 @@ export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb, showFlag
         if (isGameOver) { return; }
         if (!space.isOpen) {
             const move: Move = {
-                coord: coord,
+                coords: [coord],
                 action: "FLAG"
             }
             onOpen(move)
@@ -108,7 +112,7 @@ export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb, showFlag
             <div
                 className={style}
                 style={borderStyle}
-                onClick={onClick}
+                onClick={handleClick}
                 onContextMenu={onRightClick}
                 onMouseDown={() => onDragStart(coord)}
                 onMouseEnter={() => onDragEnter(coord)}

@@ -4,8 +4,8 @@ export interface Coord {
 }
 
 export interface Move {
-    coord: Coord,
-    action: "POP" | "FLAG" | "CHORD"
+    coords: Coord[],
+    action: "POP" | "FLAG" | "CHORD" | "DRAG"
 }
 
 export interface Space {
