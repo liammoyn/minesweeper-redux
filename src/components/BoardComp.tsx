@@ -35,7 +35,7 @@ interface BoardCompProps {
 
 export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref) => {
     const { rows, cols, board, onOpen, cellSize, animations, onAnimationComplete, gameEndAnimation, onGameEndAnimationComplete, bombSpreadAnimation, onBombSpreadAnimationComplete, revealedBombs, handleBombRevealed, flagRevealAnimation, onFlagRevealAnimationComplete, revealedFlags, handleFlagRevealed } = props
-    const gapSize = "32px"
+    const gapSize = "64px"
     const boardHeight = `calc(100vh - 2 * ${gapSize})`
     const boardWidth = `min(90vw, calc(${boardHeight} * ${cols} / ${rows}))`
     const isGameOver = board.gameState == "WON" || board.gameState == "LOST"

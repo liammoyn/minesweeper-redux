@@ -24,9 +24,10 @@ export const TimerComp = ({ board }: TimerCompProps) => {
         return () => clearInterval(intervalId)
     }, [board.gameState, board.startTime])
 
-    if (board.gameState === "NEW") {
-        return <div>0</div>
-    }
-
-    return <div>{elapsedSeconds}</div>
+    return (
+        <div>
+            <div className="text-xs">Time</div>
+            <div>{board.gameState === "NEW" ? 0 : elapsedSeconds}</div>
+        </div>
+    )
 }
