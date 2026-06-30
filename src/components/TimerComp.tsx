@@ -11,11 +11,14 @@ export const TimerComp = ({ board }: TimerCompProps) => {
     )
 
     useEffect(() => {
+        // Always sync to the current board's start time, so loading a finished
+        // (WON/LOST) board shows its elapsed time instead of a stale value.
+        setElapsedSeconds(Math.floor((Date.now() - board.startTime) / 1000))
+
+        // Only a running game keeps ticking.
         if (board.gameState !== "IN_PROGRESS") {
             return
         }
-
-        setElapsedSeconds(Math.floor((Date.now() - board.startTime) / 1000))
 
         const intervalId = setInterval(() => {
             setElapsedSeconds(Math.floor((Date.now() - board.startTime) / 1000))

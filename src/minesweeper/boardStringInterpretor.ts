@@ -51,7 +51,7 @@ const getGridFromString = (input: String): Space[][] => {
     return updateSpaceCoordsAndBombsNear(grid);
 }
 
-const findGameState = (grid: Space[][]): GameState => {
+export const findGameState = (grid: Space[][]): GameState => {
     if (grid.every(r => r.every(s => !s.isOpen))) {
         return "NEW"
     } else if (grid.every(r => r.every(s => s.isOpen || s.isBomb))) {

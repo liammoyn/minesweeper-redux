@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useState, useEffect } from "react"
+import { forwardRef, useCallback, useState, useEffect, useRef } from "react"
 import type { Board, Move, RevealAnimation, Coord } from "@/minesweeper/types"
 import type { GameEndAnimation } from "@/hooks/useGameEndAnimation"
 import type { BombSpreadAnimation as BombSpreadAnimationType } from "@/hooks/useBombSpreadAnimation"
@@ -35,10 +35,28 @@ interface BoardCompProps {
 
 export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref) => {
     const { rows, cols, board, onOpen, cellSize, animations, onAnimationComplete, gameEndAnimation, onGameEndAnimationComplete, bombSpreadAnimation, onBombSpreadAnimationComplete, revealedBombs, handleBombRevealed, flagRevealAnimation, onFlagRevealAnimationComplete, revealedFlags, handleFlagRevealed } = props
-    const gapSize = "64px"
-    const boardHeight = `calc(100vh - 2 * ${gapSize})`
-    const boardWidth = `min(90vw, calc(${boardHeight} * ${cols} / ${rows}))`
     const isGameOver = board.gameState == "WON" || board.gameState == "LOST"
+
+    // The board is sized to fill whatever space remains below the header,
+    // constrained by both the available width and height so it always fits on
+    // screen while preserving its aspect ratio. We measure the available area
+    // directly (rather than computing from the viewport) so the layout stays
+    // correct no matter how tall the scenario selector or header happen to be.
+    const boardAreaRef = useRef<HTMLDivElement>(null)
+    const [boardWidth, setBoardWidth] = useState(0)
+
+    useEffect(() => {
+        const el = boardAreaRef.current
+        if (!el) return
+        const measure = () => {
+            const { width, height } = el.getBoundingClientRect()
+            setBoardWidth(Math.floor(Math.min(width, (height * cols) / rows)))
+        }
+        measure()
+        const observer = new ResizeObserver(measure)
+        observer.observe(el)
+        return () => observer.disconnect()
+    }, [cols, rows])
 
     // Drag selection state
     const [isDragging, setIsDragging] = useState(false)
@@ -97,16 +115,12 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
     
 
     return (
-        <div className="h-screen flex flex-col">
-            <div
-                className="shrink-0 flex items-center justify-center"
-                style={{ height: gapSize }}
-            >
-                <div style={{ width: boardWidth }}>
-                    <StatusComp board={board}/>
-                </div>
+        <div className="flex-1 min-h-0 w-full flex flex-col items-center px-2 pb-2">
+            <div className="shrink-0" style={{ width: boardWidth }}>
+                <StatusComp board={board}/>
             </div>
-            <div className="flex-1 flex items-center justify-center">
+            {/* Fixed gap of 2 (0.5rem) between the header and the board. */}
+            <div ref={boardAreaRef} className="mt-2 flex-1 min-h-0 w-full flex justify-center items-start">
                 <div
                     ref={ref}
                     className="grid border-2 border-neutral-900 bg-gray-300 relative overflow-hidden"
@@ -176,7 +190,6 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
                     )}
                 </div>
             </div>
-            <div className="shrink-0" style={{ height: gapSize }} />
         </div>
     )
 })
