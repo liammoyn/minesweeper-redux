@@ -13,6 +13,7 @@ import { useGameMetrics } from "./hooks/useGameMetrics";
 import "./index.css";
 import { applyMove } from "./minesweeper/minesweeper";
 import { GameStatsPanel } from "./components/GameStatsPanel";
+import cspPlayer from "./bot/cspPlayer";
 
 const DEFAULT_ROWS = 10
 const DEFAULT_COLS = 10
@@ -26,6 +27,9 @@ export function App() {
   const [revealedFlags, setRevealedFlags] = useState<Set<string>>(new Set())
   // Whether the stats overview is shown as an overlay on top of the board.
   const [showStats, setShowStats] = useState<boolean>(false)
+  // Whether the bomb-probability overlay is shown on each closed cell. When off,
+  // probabilities are never computed.
+  const [showProbabilities, setShowProbabilities] = useState<boolean>(false)
   // Index of the most-recently-loaded scenario. Remembered across play, new
   // games, and game-over so the arrow keys always continue the guided tour from
   // where it left off. -1 means no scenario has been loaded yet.
@@ -54,6 +58,10 @@ export function App() {
   const { bombSpreadAnimation, triggerBombSpreadAnimation, clearBombSpreadAnimation } = useBombSpreadAnimation()
   const { flagRevealAnimation, triggerFlagRevealAnimation, clearFlagRevealAnimation } = useFlagRevealAnimation()
   const { recordMove, calculateMetrics, resetMetrics } = useGameMetrics()
+
+  // A single CSP bot instance used only to compute bomb probabilities for the
+  // probability overlay. Stable across renders so we don't rebuild it each turn.
+  const player = useMemo(() => cspPlayer(false, 0), [])
 
   useEffect(() => {
     const el = boardRef.current
@@ -126,6 +134,11 @@ export function App() {
     setShowStats((prev) => !prev)
   }, [board.gameState]);
 
+  // Toggle the bomb-probability overlay.
+  const toggleProbabilities = useCallback(() => {
+    setShowProbabilities((prev) => !prev)
+  }, []);
+
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
     if (event.key === ' ') {
       startNewGame()
@@ -139,8 +152,10 @@ export function App() {
       loadScenarioByIndex(0)
     } else if (event.key === 's' || event.key === 'S') {
       toggleStats()
+    } else if (event.key === 'b' || event.key === 'B') {
+      toggleProbabilities()
     }
-  }, [startNewGame, goToAdjacentScenario, loadScenarioByIndex, toggleStats]);
+  }, [startNewGame, goToAdjacentScenario, loadScenarioByIndex, toggleStats, toggleProbabilities]);
 
   // Stats are a snapshot computed on demand when the overlay is opened. The
   // board can't be interacted with while the overlay is up, so this stays
@@ -149,6 +164,19 @@ export function App() {
     () => (showStats && board.gameState !== "NEW" ? calculateMetrics(board, Date.now()) : null),
     [showStats, board, calculateMetrics]
   );
+
+  // Bomb probabilities for the overlay. Only computed while the view is on, and
+  // recomputed whenever the board changes (a move, new game, scenario load, or
+  // the game ending all produce a new `board`). `null` means "don't show".
+  const probabilities = useMemo(() => {
+    if (!showProbabilities) return null
+    try {
+      return player.computeProbabilities(board)
+    } catch (e) {
+      console.error("Failed to compute bomb probabilities", e)
+      return null
+    }
+  }, [showProbabilities, board, player]);
 
   const onOpen = useCallback((move: Move) => {
     let targetBoard: Board = board
@@ -215,6 +243,7 @@ export function App() {
         onFlagRevealAnimationComplete={clearFlagRevealAnimation}
         revealedFlags={revealedFlags}
         handleFlagRevealed={handleFlagRevealed}
+        probabilities={probabilities}
       />
       {statsMetrics && (
         // Semi-transparent overlay sitting on top of the board. Because it

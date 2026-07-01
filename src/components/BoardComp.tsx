@@ -31,10 +31,13 @@ interface BoardCompProps {
     onFlagRevealAnimationComplete: () => void,
     revealedFlags: Set<string>,
     handleFlagRevealed: (c: Coord) => void,
+    // Per-cell bomb probabilities (0..1) for the probability overlay, or null
+    // when the overlay is off.
+    probabilities: number[][] | null,
 }
 
 export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref) => {
-    const { rows, cols, board, onOpen, cellSize, animations, onAnimationComplete, gameEndAnimation, onGameEndAnimationComplete, bombSpreadAnimation, onBombSpreadAnimationComplete, revealedBombs, handleBombRevealed, flagRevealAnimation, onFlagRevealAnimationComplete, revealedFlags, handleFlagRevealed } = props
+    const { rows, cols, board, onOpen, cellSize, animations, onAnimationComplete, gameEndAnimation, onGameEndAnimationComplete, bombSpreadAnimation, onBombSpreadAnimationComplete, revealedBombs, handleBombRevealed, flagRevealAnimation, onFlagRevealAnimationComplete, revealedFlags, handleFlagRevealed, probabilities } = props
     const isGameOver = board.gameState == "WON" || board.gameState == "LOST"
 
     // The board is sized to fill whatever space remains below the header,
@@ -185,6 +188,7 @@ export const BoardComp = forwardRef<HTMLDivElement, BoardCompProps>((props, ref)
                                 onDragEnter={handleDragEnter}
                                 onDragEnd={handleDragEnd}
                                 isInDragSelection={selectedCells.has(`${ri}-${ci}`)}
+                                probability={probabilities ? (probabilities[ri]?.[ci] ?? null) : null}
                             />
                         ))
                     )}

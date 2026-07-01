@@ -33,6 +33,9 @@ export interface PickResult {
 export interface Player {
     newGame: (board: Board) => Promise<void>,
     pickCell: (board: Board) => Promise<PickResult>,
+    // Synchronously compute the bomb probability (0..1) for every space on the
+    // board. Exposed for UI/analysis use without picking a move.
+    computeProbabilities: (board: Board) => number[][],
 }
 
 /**
@@ -576,6 +579,9 @@ const cspPlayer = (setHighlights: boolean, delayMs: number): Player => {
     return {
         newGame: (_board: Board): Promise<void> => {
             return Promise.resolve()
+        },
+        computeProbabilities: (board: Board): number[][] => {
+            return computeBombProbabilities(board)
         },
         pickCell: (board: Board): Promise<PickResult> => {
             const probabilities = computeBombProbabilities(board)

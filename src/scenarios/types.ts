@@ -16,20 +16,19 @@ import type { GameState } from "../minesweeper/types";
  *   'f' - flagged cell that is NOT a bomb (an incorrect flag)
  *   'F' - flagged cell that IS a bomb (a correct flag)
  *
- * "Bombs unflagged" (the counter shown in the status bar) is intentionally NOT
- * stored here: it is derived as `bombs - <count of flagged cells>` so it can
- * never drift out of sync with the authored cell statuses.
+ * Dimensions and bomb count are intentionally NOT stored here: width, height
+ * and bomb total are all derived from `cells` so they can never drift out of
+ * sync with the authored cell statuses. "Bombs unflagged" (the counter shown in
+ * the status bar) is likewise derived as `bombs - <count of flagged cells>`.
  */
 export interface GameStateSnapshot {
-    /** Number of columns. Must match the length of every row in `cells`. */
-    width: number;
-    /** Number of rows. Must match `cells.length`. */
-    height: number;
-    /** Total number of bombs. Must match the count of bomb cells in `cells`. */
-    bombs: number;
     /** How long the game has been running, in seconds (drives the timer). */
     timeElapsedSeconds: number;
-    /** Cell statuses, one string per row. See the char legend above. */
+    /**
+     * Cell statuses, one string per row. See the char legend above. Every row
+     * must have the same length (the grid must be rectangular); the board's
+     * width, height and bomb count are all derived from this array.
+     */
     cells: string[];
     /**
      * Optional explicit game state. When omitted it is derived from `cells`

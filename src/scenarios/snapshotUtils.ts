@@ -32,25 +32,31 @@ const spaceToChar = (s: Space): string => {
     return s.isOpen ? "O" : "o";
 };
 
+/** Count the bomb cells declared across every row of a snapshot. */
+const countBombs = (cells: string[]): number =>
+    cells.reduce((acc, rowStr) => acc + [...rowStr].filter(isBombChar).length, 0);
+
 /**
  * Throws a descriptive error if the snapshot is internally inconsistent. This
- * catches authoring mistakes (wrong dimensions, miscounted bombs, stray
- * characters) early, where they are easy to fix, rather than rendering a
- * silently-broken board.
+ * catches authoring mistakes (a non-rectangular grid or stray characters) early,
+ * where they are easy to fix, rather than rendering a silently-broken board.
+ *
+ * Width, height and bomb count are not authored, so there is nothing to
+ * cross-check them against; instead we simply require that the grid is a valid
+ * rectangle made of legal characters.
  */
 export const validateSnapshot = (snapshot: GameStateSnapshot): void => {
-    const { width, height, bombs, cells } = snapshot;
+    const { cells } = snapshot;
 
-    if (cells.length !== height) {
-        throw new Error(
-            `Snapshot height ${height} does not match ${cells.length} authored rows`
-        );
+    if (cells.length === 0) {
+        throw new Error("Snapshot must contain at least one row");
     }
 
+    const width = cells[0]!.length;
     cells.forEach((rowStr, row) => {
         if (rowStr.length !== width) {
             throw new Error(
-                `Snapshot row ${row} has length ${rowStr.length}, expected width ${width}`
+                `Snapshot is not rectangular: row ${row} has length ${rowStr.length}, expected ${width}`
             );
         }
         for (const c of rowStr) {
@@ -59,16 +65,6 @@ export const validateSnapshot = (snapshot: GameStateSnapshot): void => {
             }
         }
     });
-
-    const bombCount = cells.reduce(
-        (acc, rowStr) => acc + [...rowStr].filter(isBombChar).length,
-        0
-    );
-    if (bombCount !== bombs) {
-        throw new Error(
-            `Snapshot declares ${bombs} bombs but cells contain ${bombCount}`
-        );
-    }
 };
 
 /** Build a fully-populated grid (with `bombsNear` computed) from a snapshot. */
@@ -96,7 +92,7 @@ export const boardFromSnapshot = (snapshot: GameStateSnapshot, nowMs: number): B
         gameState,
         startTime: nowMs - snapshot.timeElapsedSeconds * 1000,
         flags,
-        bombs: snapshot.bombs,
+        bombs: countBombs(snapshot.cells),
     };
 };
 
@@ -105,14 +101,9 @@ export const boardFromSnapshot = (snapshot: GameStateSnapshot, nowMs: number): B
  * interesting state reached during play and turning it into a new scenario.
  */
 export const snapshotFromBoard = (board: Board, nowMs: number): GameStateSnapshot => {
-    const height = board.grid.length;
-    const width = board.grid[0]?.length ?? 0;
     const cells = board.grid.map((row) => row.map(spaceToChar).join(""));
     const timeElapsedSeconds = Math.max(0, Math.round((nowMs - board.startTime) / 1000));
     return {
-        width,
-        height,
-        bombs: board.bombs,
         timeElapsedSeconds,
         cells,
         gameState: board.gameState,

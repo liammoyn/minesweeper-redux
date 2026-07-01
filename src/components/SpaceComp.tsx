@@ -13,6 +13,24 @@ interface SpaceCompProps {
     onDragEnter: (c: Coord) => void;
     onDragEnd: (c: Coord, isOpen: boolean) => void;
     isInDragSelection: boolean;
+    // Bomb probability (0..1) for this cell, or null when the probability
+    // overlay is off.
+    probability: number | null;
+}
+
+// Format a probability the way the overlay shows it: "0" and "1" exactly, and
+// everything in between to two decimals (e.g. "0.55").
+const formatProbability = (p: number): string => {
+    if (p === 0) return "0"
+    if (p === 1) return "1"
+    return p.toFixed(2)
+}
+
+// Translucent color for the probability overlay, on a green (safe, 0) to red
+// (bomb, 1) gradient.
+const probabilityColor = (p: number): string => {
+    const hue = 120 * (1 - p) // 120deg green -> 0deg red
+    return `hsla(${hue}, 80%, 45%, 0.6)`
 }
 
 const openBlankColor = (num: number): string => {
@@ -29,7 +47,7 @@ const openBlankColor = (num: number): string => {
     return ""
 }
 
-export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb, showFlag, onDragStart, onDragEnter, onDragEnd, isInDragSelection }: SpaceCompProps) => {
+export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb, showFlag, onDragStart, onDragEnter, onDragEnd, isInDragSelection, probability }: SpaceCompProps) => {
     const baseStyles = "aspect-square border flex items-center justify-center border-gray-400 font-bold select-none"
     const openStyles = " bg-gray-300/0 border-0.5"
     const closedStyles = " bg-gray-300 border-t-gray-100 border-l-gray-100"
@@ -107,6 +125,11 @@ export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb, showFlag
     const borderStyle = space.isOpen ? {} : { borderWidth: "10cqw" }
     const textStyle = space.isOpen ? { fontSize: "60cqw" } : { fontSize: "50cqw" }
 
+    // The probability overlay only shows over unopened cells that aren't
+    // flagged or revealing a bomb/flag (game-over reveals take precedence).
+    const showProbabilityOverlay =
+        probability != null && !space.isOpen && !space.isFlagged && !showBomb && !showFlag
+
     return (
         <div className="@container relative z-10">
             <div
@@ -122,6 +145,16 @@ export const SpaceComp = ({ space, coord, isGameOver, onOpen, showBomb, showFlag
                     {getSpaceIcon()}
                 </span>
             </div>
+            {showProbabilityOverlay && probability != null && (
+                <div
+                    className="absolute inset-0 flex items-center justify-center pointer-events-none font-bold text-black"
+                    style={{ backgroundColor: probabilityColor(probability) }}
+                >
+                    <span style={{ fontSize: "28cqw" }}>
+                        {formatProbability(probability)}
+                    </span>
+                </div>
+            )}
         </div>
     )
 }

@@ -22,9 +22,6 @@ export const scenarios: Scenario[] = [
         label: "1. Fresh Board",
         description: "An untouched beginner board: 81 cells, 10 hidden mines, nothing opened yet.",
         snapshot: {
-            width: 7,
-            height: 7,
-            bombs: 5,
             timeElapsedSeconds: 0,
             cells: [
                 "ooooobo",
@@ -44,9 +41,6 @@ export const scenarios: Scenario[] = [
         description:
             "The 1 in the corner already has its one mine flagged, so chording it safely clears all seven cells around it in a single move.",
         snapshot: {
-            width: 6,
-            height: 6,
-            bombs: 5,
             timeElapsedSeconds: 60,
             cells: [
                 "ooooobo",
@@ -64,14 +58,15 @@ export const scenarios: Scenario[] = [
         label: "6. The 1-2-1 Pattern",
         description: "A classic wall pattern: the mines sit under the two 1s, never under the 2.",
         snapshot: {
-            width: 3,
-            height: 3,
-            bombs: 2,
             timeElapsedSeconds: 25,
             cells: [
-                "OOO",
-                "OOO",
-                "bob",
+                "OOOOOOO",
+                "OOOOOOO",
+                "OOOOOOO",
+                "OOOOOOO",
+                "bobobob",
+                "ooooobo",
+                "obooooo",
             ],
         },
     },
@@ -80,14 +75,15 @@ export const scenarios: Scenario[] = [
         label: "7. The 1-2-2-1 Pattern",
         description: "The companion pattern: here the mines sit under the two 2s, and the 1s are safe.",
         snapshot: {
-            width: 4,
-            height: 3,
-            bombs: 2,
-            timeElapsedSeconds: 30,
+            timeElapsedSeconds: 25,
             cells: [
-                "OOOO",
-                "OOOO",
-                "obbo",
+                "OOOOOOO",
+                "OOOOOOO",
+                "OOOOOOO",
+                "OOOOOOO",
+                "boobboo",
+                "oooooob",
+                "obooooo",
             ],
         },
     },
@@ -98,9 +94,6 @@ export const scenarios: Scenario[] = [
         description:
             "A large board partway through play. Every remaining cell can be resolved with pure logic — there is no point where a guess is required.",
         snapshot: {
-            width: 20,
-            height: 20,
-            bombs: 60,
             timeElapsedSeconds: 240,
             cells: [
                 "ooboooooooOFOFOOOOOO",
@@ -132,14 +125,16 @@ export const scenarios: Scenario[] = [
         description:
             "Two closed cells share the same pair of 1s and hide exactly one mine between them. No logic can tell which — winning requires a coin-flip guess.",
         snapshot: {
-            width: 2,
-            height: 3,
-            bombs: 1,
             timeElapsedSeconds: 45,
             cells: [
-                "OO",
-                "OO",
-                "bo",
+                "OOOOFFO",
+                "OOOOOOO",
+                "OOFOOOO",
+                "OOOOOOO",
+                "OOOOFOO",
+                "OOFFFOO",
+                "OOObOOO",
+                "OOOoOOO",
             ],
         },
     },
@@ -150,14 +145,33 @@ export const scenarios: Scenario[] = [
         description:
             "The two 2s allow either one mine (the middle) or two mines (the ends). With only one unflagged mine left on the counter, the single-mine answer is forced — clear the two outer cells.",
         snapshot: {
-            width: 3,
-            height: 3,
-            bombs: 2,
             timeElapsedSeconds: 90,
             cells: [
-                "oOO",
-                "bFO",
-                "oOO",
+                "OOOOFFO",
+                "OOOOOOO",
+                "OOFOOOO",
+                "OOOOOOO",
+                "FFOOFOO",
+                "oOOOOOO",
+                "bFOOOOO",
+                "oOOOOOO",
+            ],
+        },
+    },
+    {
+        label: "11. Ambiguous",
+        description: ""
+        snapshot: {
+            timeElapsedSeconds: 90,
+            cells: [
+                "OOOOFFO",
+                "OOOOOOO",
+                "OOFOOOO",
+                "OOOOOOO",
+                "FFFOOFO",
+                "boOOOOO",
+                "obFOOOO",
+                "ooOOOOO",
             ],
         },
     },
