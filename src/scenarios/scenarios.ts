@@ -81,7 +81,7 @@ export const scenarios: Scenario[] = [
                 "OOOOOOO",
                 "OOOOOOO",
                 "OOOOOOO",
-                "boobboo",
+                "bobboob",
                 "oooooob",
                 "obooooo",
             ],

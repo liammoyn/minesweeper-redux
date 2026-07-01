@@ -449,6 +449,15 @@ const cspPlayer = (setHighlights: boolean, delayMs: number): Player => {
     // Definite bombs come out as exactly 1 and definite safe spaces as exactly 0.
     const computeBombProbabilities = (board: Board): number[][] => {
         const grid = board.grid
+
+        // Once the game is over every bomb is known, so there is no uncertainty
+        // left to solve. The revealed bombs stay unopened/unflagged in the grid,
+        // so we must treat them as definite bombs (1) here rather than letting
+        // the CSP consider them as ordinary unknown candidates.
+        if (board.gameState === "LOST" || board.gameState === "WON") {
+            return grid.map(row => row.map(space => (space.isBomb ? 1 : 0)))
+        }
+
         const probabilities: number[][] = grid.map(row => row.map(() => 0))
 
         const movesOnEdge: Set<Space> = new Set()

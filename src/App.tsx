@@ -19,6 +19,14 @@ const DEFAULT_ROWS = 10
 const DEFAULT_COLS = 10
 const DEFAULT_BOMBS = 10
 
+// Classic Minesweeper difficulties, started with the 1/2/3 keys. Dimensions are
+// {cols, rows} (width × height): easy 9×9/10, medium 16×16/40, hard 30×16/99.
+const DIFFICULTIES = {
+  '1': { cols: 9, rows: 9, bombs: 10 },
+  '2': { cols: 16, rows: 16, bombs: 40 },
+  '3': { cols: 30, rows: 16, bombs: 99 },
+} as const
+
 export function App() {
   const [board, setBoard] = useState(() => getNewBoard(DEFAULT_COLS, DEFAULT_ROWS, DEFAULT_BOMBS))
   const boardRef = useRef<HTMLDivElement>(null)
@@ -97,6 +105,14 @@ export function App() {
     setBoardIsPristineScenario(false)
   }, [resetTransientState, cols, rows, bombs])
 
+  // Start a fresh, all-closed random board with a specific difficulty preset
+  // (as opposed to `startNewGame`, which reuses the dimensions on screen).
+  const startNewGameWithConfig = useCallback((config: { cols: number; rows: number; bombs: number }) => {
+    resetTransientState()
+    setBoard(getNewBoard(config.cols, config.rows, config.bombs))
+    setBoardIsPristineScenario(false)
+  }, [resetTransientState])
+
   const loadScenarioByIndex = useCallback((index: number) => {
     const scenario = scenarios[index]
     if (!scenario) return
@@ -142,6 +158,8 @@ export function App() {
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
     if (event.key === ' ') {
       startNewGame()
+    } else if (event.key === '1' || event.key === '2' || event.key === '3') {
+      startNewGameWithConfig(DIFFICULTIES[event.key])
     } else if (event.key === 'ArrowRight') {
       event.preventDefault()
       goToAdjacentScenario(1)
@@ -155,7 +173,7 @@ export function App() {
     } else if (event.key === 'b' || event.key === 'B') {
       toggleProbabilities()
     }
-  }, [startNewGame, goToAdjacentScenario, loadScenarioByIndex, toggleStats, toggleProbabilities]);
+  }, [startNewGame, startNewGameWithConfig, goToAdjacentScenario, loadScenarioByIndex, toggleStats, toggleProbabilities]);
 
   // Stats are a snapshot computed on demand when the overlay is opened. The
   // board can't be interacted with while the overlay is up, so this stays
