@@ -1,4 +1,3 @@
-import { getStringFromBoard } from "../minesweeper/boardStringInterpretor";
 import type { Board, Move, Space, Coord } from "../minesweeper/types";
 import { getAdjacentTs } from "../utils/gridUtils";
 import { coordToString, isSame, stringToCoord } from "../utils/spaceUtils";
@@ -21,11 +20,19 @@ import { coordToString, isSame, stringToCoord } from "../utils/spaceUtils";
 
 */
 
+// The result of a bot picking its next cell: the move to make plus, for every
+// space on the board, the probability (0..1) that the space contains a bomb.
+// `probabilities[row][col]` lines up with `board.grid[row][col]`.
+export interface PickResult {
+    move: Move,
+    probabilities: number[][],
+}
+
 // A bot that can play a game of minesweeper by inspecting a board and returning
 // the next move to make.
 export interface Player {
     newGame: (board: Board) => Promise<void>,
-    pickCell: (board: Board) => Promise<Move>,
+    pickCell: (board: Board) => Promise<PickResult>,
 }
 
 /**
@@ -38,8 +45,6 @@ export interface Player {
  * Given all possible arrangements for an edge or plane, what square has the lowest probability of being a bomb?
  */
 const cspPlayer = (setHighlights: boolean, delayMs: number): Player => {
-    let potentialMoves: Space[] = []
-
     type CountToConstraints = {
         [countKey: number]: string[][]
     }
@@ -87,14 +92,29 @@ const cspPlayer = (setHighlights: boolean, delayMs: number): Player => {
 
         let newGraph: MoveGraph = { ...moveGraph }
         delete newGraph[coord]
-        if (Object.entries(newGraph).length == 0) {
+
+        const thisCountToConstraints = moveGraph[coord]
+        if (thisCountToConstraints == null) {
             return {
                 "newGraph": newGraph,
                 "newConfiguration": configuration
             }
         }
-        const thisCountToConstraints = moveGraph[coord]
-        if (thisCountToConstraints == null) {
+
+        // Validate this node's own constraints. Each constraint's list excludes
+        // this node, and its count includes it, so after fixing this node the
+        // remaining listed cells must still be able to supply the needed bombs.
+        for (const [countS, constraints] of Object.entries(thisCountToConstraints)) {
+            const count = Number(countS)
+            for (const constraint of constraints) {
+                const needed = isBomb ? count - 1 : count
+                if (needed < 0 || needed > constraint.length) {
+                    return null
+                }
+            }
+        }
+
+        if (Object.entries(newGraph).length == 0) {
             return {
                 "newGraph": newGraph,
                 "newConfiguration": configuration
@@ -263,29 +283,101 @@ const cspPlayer = (setHighlights: boolean, delayMs: number): Player => {
         return results
     }
 
-    // Takes a MoveGraph and the entire grid returns:
-    // [0]: A map from a coordinate on the move edge to it's probability of being a bomb
-    // [1]: The average number of bombs in the move graph
-    const generateCoordinateProbabilities = (moveGraph: MoveGraph, grid: Space[][]): [{ [coord: string]: number }, number] => {
-        const allValidConfigurations = reduceRecur(moveGraph, grid)
-        if (allValidConfigurations.length == 0) {
-            console.warn("Cant find any valid configurations!", moveGraph, grid)
+    // ---- Combinatorics helpers (BigInt to stay exact on large boards) ----
+
+    const nCrMemo = new Map<string, bigint>()
+    // Number of ways to choose r items from n. Returns 0 for impossible (r < 0,
+    // r > n). Memoized because large boards call it repeatedly.
+    const nCr = (n: number, r: number): bigint => {
+        if (r < 0 || n < 0 || r > n) {
+            return 0n
+        }
+        r = Math.min(r, n - r)
+        const key = `${n},${r}`
+        const cached = nCrMemo.get(key)
+        if (cached != undefined) {
+            return cached
+        }
+        let num = 1n
+        let den = 1n
+        for (let i = 0; i < r; i++) {
+            num *= BigInt(n - i)
+            den *= BigInt(i + 1)
+        }
+        const result = num / den
+        nCrMemo.set(key, result)
+        return result
+    }
+
+    // Convert an exact BigInt ratio to a floating point number in [0, 1].
+    const bigRatio = (num: bigint, den: bigint): number => {
+        if (den === 0n) {
+            return 0
+        }
+        const scale = 1000000000000n
+        return Number((num * scale) / den) / 1e12
+    }
+
+    // Discrete distribution over "number of edge bombs" -> "number of
+    // configurations that use exactly that many bombs".
+    type BombCountDist = Map<number, bigint>
+
+    // Statistics gathered from every valid configuration of one connected
+    // component of the edge.
+    type ComponentStats = {
+        cells: string[],
+        // How many configurations use exactly k bombs on this component.
+        countDist: BombCountDist,
+        // cell -> (k -> number of configs using k bombs where the cell is a bomb)
+        cellBombByCount: Map<string, BombCountDist>,
+    }
+
+    // Enumerate every valid configuration of a single connected component and
+    // aggregate the counts we need to weight it against the rest of the board.
+    const analyzeComponent = (subGraph: MoveGraph, grid: Space[][]): ComponentStats => {
+        const configurations = reduceRecur(subGraph, grid)
+        if (configurations.length == 0) {
             throw Error("Cant find any valid configurations!")
         }
-        const coordinateBombProbability = Object.fromEntries(Object.entries(moveGraph)
-            .map(([coord, _]) => {
-                const configsAsBomb = allValidConfigurations.reduce((total: number, curConfig: Configuration) => {
-                    const bombCount = curConfig[coord] ? 1 : 0
-                    return total + bombCount
-                }, 0)
-                return [coord, configsAsBomb / allValidConfigurations.length]
-            })
-        )
-        const totalNumberOfBombsInAllConfigurations = allValidConfigurations.reduce((acc, cur) => {
-            const configBombs = Object.values(cur).filter(isBomb => isBomb).length
-            return acc + configBombs
-        }, 0)
-        return [coordinateBombProbability, totalNumberOfBombsInAllConfigurations / allValidConfigurations.length]
+        const cells = Object.keys(subGraph)
+        const countDist: BombCountDist = new Map()
+        const cellBombByCount: Map<string, BombCountDist> = new Map()
+        cells.forEach(cell => cellBombByCount.set(cell, new Map()))
+
+        for (const config of configurations) {
+            let bombCount = 0
+            for (const cell of cells) {
+                if (config[cell]) {
+                    bombCount++
+                }
+            }
+            countDist.set(bombCount, (countDist.get(bombCount) ?? 0n) + 1n)
+            for (const cell of cells) {
+                if (config[cell]) {
+                    const byCount = cellBombByCount.get(cell)!
+                    byCount.set(bombCount, (byCount.get(bombCount) ?? 0n) + 1n)
+                }
+            }
+        }
+
+        return { cells, countDist, cellBombByCount }
+    }
+
+    // Convolve several bomb-count distributions into a single distribution over
+    // the combined number of bombs across all of them.
+    const convolveDists = (dists: BombCountDist[]): BombCountDist => {
+        let acc: BombCountDist = new Map([[0, 1n]])
+        for (const dist of dists) {
+            const next: BombCountDist = new Map()
+            for (const [k1, v1] of acc) {
+                for (const [k2, v2] of dist) {
+                    const k = k1 + k2
+                    next.set(k, (next.get(k) ?? 0n) + v1 * v2)
+                }
+            }
+            acc = next
+        }
+        return acc
     }
 
     // Create the graph with all moves on the edge
@@ -308,44 +400,6 @@ const cspPlayer = (setHighlights: boolean, delayMs: number): Player => {
         }
 
         return moveGraph
-    }
-
-    // Find moves that can be determined by looking at a single coordinate at a time
-    const findEasyMoves = (moveGraph: MoveGraph): Move | null => {
-        for (let ckey in moveGraph) {
-            for (let countKey in moveGraph[ckey]) {
-                const count = Number(countKey)
-                let constraints = moveGraph[ckey]![count]!
-
-                for (let constraint of constraints) {
-                    if (constraint.length < count) {
-                        return {
-                            coords: [stringToCoord(ckey)],
-                            action: "FLAG"
-                        }
-                    } else if (count == 0) {
-                        return {
-                            coords: [stringToCoord(ckey)],
-                            action: "POP"
-                        }
-                    }
-                }
-
-                for (let i = 0; i < constraints.length - 1; i++) {
-                    for (let j = i + 1; j < constraints.length; j++) {
-                        let smallSet = new Set(constraints[i]!)
-                        let bigSet = new Set(constraints[j]!)
-                        if (smallSet.size < bigSet.size && Array.from(smallSet.values()).every(s => bigSet.has(s))) {
-                            return {
-                                coords: [stringToCoord(Array.from(bigSet).filter(s => !smallSet.has(s))[0]!)],
-                                action: "POP"
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return null
     }
 
     // Split the move graph into 1 or more unconnected graphs
@@ -380,112 +434,170 @@ const cspPlayer = (setHighlights: boolean, delayMs: number): Player => {
         return result;
     }
 
-    const findMove = (movesOnEdge: Set<Space>, grid: Space[][], movesOffEdge: Set<Space>, unknownBombs: number): Move => {
-        // Construct graph of moves on edge
+    // Compute, for every space on the board, the probability that it holds a
+    // bomb. Every unopened, unflagged space is considered:
+    //   - Opened spaces are 0 (already revealed, never a bomb).
+    //   - Flagged spaces are 1 (assumed to be bombs).
+    //   - Spaces on the edge of the open area get the exact probability implied
+    //     by all valid bomb arrangements consistent with the surrounding
+    //     numbers, weighted by how the remaining bombs can fall off the edge.
+    //   - Spaces not on the edge share a single uniform probability derived from
+    //     the total number of unflagged bombs and the edge permutations.
+    // Definite bombs come out as exactly 1 and definite safe spaces as exactly 0.
+    const computeBombProbabilities = (board: Board): number[][] => {
+        const grid = board.grid
+        const probabilities: number[][] = grid.map(row => row.map(() => 0))
+
+        const movesOnEdge: Set<Space> = new Set()
+        const movesOffEdge: Set<Space> = new Set()
+        // Total number of bombs still hidden among the unopened, unflagged cells.
+        let totalBombs = 0
+
+        grid.forEach(row => row.forEach(space => {
+            if (space.isFlagged) {
+                probabilities[space.row]![space.col] = 1
+                return
+            }
+            if (space.isOpen) {
+                probabilities[space.row]![space.col] = 0
+                return
+            }
+            // Unopened and unflagged: a genuine candidate for hiding a bomb.
+            if (space.isBomb) {
+                totalBombs++
+            }
+            const openNeighbors = getAdjacentTs(space, grid, s => s.isOpen)
+            if (openNeighbors.length > 0) {
+                movesOnEdge.add(space)
+            } else {
+                movesOffEdge.add(space)
+            }
+        }))
+
+        const offEdgeCount = movesOffEdge.size
+
+        // Break the edge into independent connected components and enumerate each.
         const moveGraph = makeGraph(movesOnEdge, grid)
+        const components = splitGraph(moveGraph).map(sub => analyzeComponent(sub, grid))
 
-        let maybeMove = findEasyMoves(moveGraph)
-        if (maybeMove != null) {
-            return maybeMove
+        // Distribution over the total number of bombs across the whole edge.
+        const totalDist = convolveDists(components.map(c => c.countDist))
+
+        // Total weight of every globally consistent arrangement. Each edge
+        // arrangement using K bombs can be completed in C(offEdge, totalBombs-K)
+        // ways off the edge; impossible K values contribute 0.
+        let totalWeight = 0n
+        for (const [k, count] of totalDist) {
+            totalWeight += count * nCr(offEdgeCount, totalBombs - k)
         }
 
-        // Reduce using backtracking
+        if (totalWeight === 0n) {
+            // No arrangement matched the known bomb total (should not happen for
+            // a real board). Leave edge/off-edge probabilities at 0.
+            return probabilities
+        }
 
-        var averageTotalBombs = 0
-        let bestGuessOnEdge: [string, number] = ["???", 2]
-        const subGraphs = splitGraph(moveGraph)
-        for (let subGraph of subGraphs) {
-            const [coordinateProbabilities, numBombs] = generateCoordinateProbabilities(subGraph, grid)
-            averageTotalBombs += numBombs
-
-            const coordinateBombProbabilityList = Object.entries(coordinateProbabilities)
-            const definitelyFlag = coordinateBombProbabilityList.find(([_, prob]) => prob == 1)
-            if (definitelyFlag != undefined) {
-                return {
-                    coords: [stringToCoord(definitelyFlag[0])],
-                    action: "FLAG"
+        // Probability for each edge cell, weighting its component's
+        // configurations against every other component and the off-edge cells.
+        components.forEach((component, i) => {
+            const otherDist = convolveDists(
+                components.filter((_, j) => j !== i).map(c => c.countDist)
+            )
+            for (const cell of component.cells) {
+                const bombByCount = component.cellBombByCount.get(cell)!
+                let weightedBombArrangements = 0n
+                for (const [k, bombConfigs] of bombByCount) {
+                    let completions = 0n
+                    for (const [otherK, otherCount] of otherDist) {
+                        completions += otherCount * nCr(offEdgeCount, totalBombs - k - otherK)
+                    }
+                    weightedBombArrangements += bombConfigs * completions
                 }
+                const { row, col } = stringToCoord(cell)
+                probabilities[row]![col] = bigRatio(weightedBombArrangements, totalWeight)
             }
+        })
 
-            const leastLikelyBomb = coordinateBombProbabilityList.reduce((acc: [string, number], cur) => {
-                if (cur[1] < acc[1]) {
-                    return cur
-                } else {
-                    return acc
-                }
-            }, ["", 2])
-            if (leastLikelyBomb[1] == 0) {
-                return {
-                    coords: [stringToCoord(leastLikelyBomb[0])],
-                    action: "POP"
-                }
+        // Every off-edge cell shares the same probability: fixing one as a bomb
+        // leaves C(offEdge-1, totalBombs-K-1) ways to place the rest off the edge.
+        if (offEdgeCount > 0) {
+            let weightedBombArrangements = 0n
+            for (const [k, count] of totalDist) {
+                weightedBombArrangements += count * nCr(offEdgeCount - 1, totalBombs - k - 1)
             }
+            const offEdgeProbability = bigRatio(weightedBombArrangements, totalWeight)
+            movesOffEdge.forEach(space => {
+                probabilities[space.row]![space.col] = offEdgeProbability
+            })
+        }
 
-            if (leastLikelyBomb[1] < bestGuessOnEdge[1]) {
-                bestGuessOnEdge = leastLikelyBomb
+        return probabilities
+    }
+
+    // Pick the next move from the full probability grid. Prefer flagging a
+    // definite bomb, then popping a definite-safe cell, and otherwise pop the
+    // cell least likely to be a bomb.
+    const pickMoveFromProbabilities = (board: Board, probabilities: number[][]): Move => {
+        let definiteBomb: Coord | null = null
+        let definiteSafe: Coord | null = null
+        let leastLikely: Coord | null = null
+        let leastLikelyProb = Infinity
+
+        board.grid.forEach(row => row.forEach(space => {
+            if (space.isOpen || space.isFlagged) {
+                return
             }
-        }
+            const prob = probabilities[space.row]![space.col]!
+            if (prob >= 1 && definiteBomb == null) {
+                definiteBomb = { row: space.row, col: space.col }
+            }
+            if (prob <= 0 && definiteSafe == null) {
+                definiteSafe = { row: space.row, col: space.col }
+            }
+            if (prob < leastLikelyProb) {
+                leastLikelyProb = prob
+                leastLikely = { row: space.row, col: space.col }
+            }
+        }))
 
-        // Check if it's better to guess somewhere off the edge
-        let bestGuessOffEdge: [string, number] = ["???", 2]
-        if (movesOffEdge.size > 0) {
-            const offEdgeBombProb = (unknownBombs - averageTotalBombs) / movesOffEdge.size
-            bestGuessOffEdge = [coordToString(movesOffEdge.values().next().value!), offEdgeBombProb]
+        if (definiteBomb != null) {
+            return { coords: [definiteBomb], action: "FLAG" }
         }
-
-        // console.log(`Coord ${bestGuessOnEdge[0]} is best ON edge with probability of bomb ${bestGuessOnEdge[1] * 100}%`)
-        // console.log(`Coord ${bestGuessOffEdge[0]} is best OFF edge with probability of bomb ${bestGuessOffEdge[1] * 100}%`)
-
-        let bestGuess = ""
-        if (bestGuessOnEdge[1] < bestGuessOffEdge[1]) {
-            bestGuess = bestGuessOnEdge[0]
-        } else {
-            bestGuess = bestGuessOffEdge[0]
+        if (definiteSafe != null) {
+            return { coords: [definiteSafe], action: "POP" }
         }
-
-        if (!bestGuess.includes("#")) {
-            console.error(getStringFromBoard(grid))
-            throw Error("Couldnt find a move!")
+        if (leastLikely != null) {
+            return { coords: [leastLikely], action: "POP" }
         }
-        return {
-            coords: [stringToCoord(bestGuess)],
-            action: "POP"
-        }
+        throw Error("No moves available!")
     }
 
 
     return {
-        newGame: (board: Board): Promise<void> => {
-            potentialMoves = board.grid.flatMap(row =>
-                row.filter(space => !space.isOpen && !space.isFlagged)
-            )
+        newGame: (_board: Board): Promise<void> => {
             return Promise.resolve()
         },
-        pickCell: (board: Board): Promise<Move> => {
-            potentialMoves = potentialMoves.filter(space => !space.isOpen && !space.isFlagged)
-            let movesOnEdge: Set<Space> = new Set()
-            let numbersOnEdge: Set<Space> = new Set()
-            let movesOffEdge: Set<Space> = new Set()
-            let unknownBombs = 0
-
-            potentialMoves.forEach(space => {
-                if (space.isBomb) {
-                    unknownBombs++
-                }
-                const neighbors = getAdjacentTs(space, board.grid, s => s.isOpen)
-                if (neighbors.length > 0) {
-                    movesOnEdge.add(space)
-                    neighbors.forEach(n => {
-                        numbersOnEdge.add(n)
-                    })
-                } else {
-                    movesOffEdge.add(space)
-                }
-            })
-
-            let nextMove: Move = findMove(movesOnEdge, board.grid, movesOffEdge, unknownBombs)
+        pickCell: (board: Board): Promise<PickResult> => {
+            const probabilities = computeBombProbabilities(board)
+            const nextMove: Move = pickMoveFromProbabilities(board, probabilities)
 
             if (setHighlights) {
+                const movesOnEdge: Set<Space> = new Set()
+                const numbersOnEdge: Set<Space> = new Set()
+                const movesOffEdge: Set<Space> = new Set()
+                board.grid.forEach(row => row.forEach(space => {
+                    if (space.isOpen || space.isFlagged) {
+                        return
+                    }
+                    const neighbors = getAdjacentTs(space, board.grid, s => s.isOpen)
+                    if (neighbors.length > 0) {
+                        movesOnEdge.add(space)
+                        neighbors.forEach(n => numbersOnEdge.add(n))
+                    } else {
+                        movesOffEdge.add(space)
+                    }
+                }))
+
                 board.grid.forEach(row => row.forEach(space => space.highlightColor = "#F22"))
                 movesOffEdge.forEach(space => board.grid[space.row]![space.col]!.highlightColor = "#22F")
                 movesOnEdge.forEach(space => board.grid[space.row]![space.col]!.highlightColor = "#0F0")
@@ -494,12 +606,13 @@ const cspPlayer = (setHighlights: boolean, delayMs: number): Player => {
                 board.grid[nextCoord.row]![nextCoord.col]!.highlightColor = "#000"
             }
 
+            const result: PickResult = { move: nextMove, probabilities }
             if (delayMs > 0) {
                 return new Promise(res => {
-                    setTimeout(() => res(nextMove!!), delayMs)
+                    setTimeout(() => res(result), delayMs)
                 })
             } else {
-                return Promise.resolve(nextMove!!)
+                return Promise.resolve(result)
             }
         }
     }
