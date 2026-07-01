@@ -97,11 +97,29 @@ export function App() {
     }
   }, [resetTransientState])
 
-  const handleKeyDown = useCallback((event: { key: string; }) => {
+  // Step to the scenario `delta` positions away in the ordered list. From the
+  // placeholder (no scenario active), right jumps to the first scenario and
+  // left jumps to the last; otherwise we clamp at the ends of the list.
+  const goToAdjacentScenario = useCallback((delta: number) => {
+    const currentIndex = scenarios.findIndex((s) => s.label === selectedScenario)
+    const nextIndex = currentIndex === -1
+      ? (delta > 0 ? 0 : scenarios.length - 1)
+      : currentIndex + delta
+    if (nextIndex < 0 || nextIndex >= scenarios.length) return
+    loadScenario(scenarios[nextIndex]!)
+  }, [selectedScenario, loadScenario]);
+
+  const handleKeyDown = useCallback((event: KeyboardEvent) => {
     if (event.key === ' ') {
       startNewGame()
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      goToAdjacentScenario(1)
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      goToAdjacentScenario(-1)
     }
-  }, [startNewGame]);
+  }, [startNewGame, goToAdjacentScenario]);
 
   const onOpen = useCallback((move: Move) => {
     let targetBoard: Board = board
