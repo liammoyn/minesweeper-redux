@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import { BoardComp } from "./components/BoardComp";
 import type { Move, Board, Coord } from "./minesweeper/types";
 import type { GameMetrics } from "./metrics/types";
-import type { Scenario } from "./scenarios/types";
 import { getNewBoard } from "./minesweeper/boardGenerator";
 import { boardFromSnapshot, bombCoordKeys } from "./scenarios/snapshotUtils";
 import { scenarios } from "./scenarios/scenarios";
@@ -15,7 +14,6 @@ import { useGameMetrics } from "./hooks/useGameMetrics";
 import "./index.css";
 import { applyMove } from "./minesweeper/minesweeper";
 import { GameStatsPanel } from "./components/GameStatsPanel";
-import { ScenarioSelector } from "./components/ScenarioSelector";
 
 const DEFAULT_ROWS = 10
 const DEFAULT_COLS = 10
@@ -28,7 +26,13 @@ export function App() {
   const [revealedBombs, setRevealedBombs] = useState<Set<string>>(new Set())
   const [revealedFlags, setRevealedFlags] = useState<Set<string>>(new Set())
   const [gameMetrics, setGameMetrics] = useState<GameMetrics | null>(null)
-  const [selectedScenario, setSelectedScenario] = useState<string>("")
+  // Index of the most-recently-loaded scenario. Remembered across play, new
+  // games, and game-over so the arrow keys always continue the guided tour from
+  // where it left off. -1 means no scenario has been loaded yet.
+  const [scenarioIndex, setScenarioIndex] = useState<number>(-1)
+  // Whether the board currently on screen is an untouched, just-loaded scenario.
+  // Gates the first-click board regeneration below (authored boards play as-is).
+  const [boardIsPristineScenario, setBoardIsPristineScenario] = useState<boolean>(false)
 
   // Board dimensions are derived from the board itself so that loading a
   // scenario of any size "just works" and starting a fresh game (spacebar)
@@ -78,14 +82,19 @@ export function App() {
   const startNewGame = useCallback(() => {
     resetTransientState()
     setBoard(getNewBoard(cols, rows, bombs))
-    setSelectedScenario("")
+    // Deliberately keep `scenarioIndex` so the arrow keys still continue the
+    // tour from the last scenario; only the pristine flag is cleared.
+    setBoardIsPristineScenario(false)
   }, [resetTransientState, cols, rows, bombs])
 
-  const loadScenario = useCallback((scenario: Scenario) => {
+  const loadScenarioByIndex = useCallback((index: number) => {
+    const scenario = scenarios[index]
+    if (!scenario) return
     resetTransientState()
     const newBoard = boardFromSnapshot(scenario.snapshot, Date.now())
     setBoard(newBoard)
-    setSelectedScenario(scenario.label)
+    setScenarioIndex(index)
+    setBoardIsPristineScenario(true)
 
     // Finished games are shown in their "after the animation" state: a loss
     // exposes every mine, a win flags them all. (These setters run after the
@@ -97,17 +106,16 @@ export function App() {
     }
   }, [resetTransientState])
 
-  // Step to the scenario `delta` positions away in the ordered list. From the
-  // placeholder (no scenario active), right jumps to the first scenario and
-  // left jumps to the last; otherwise we clamp at the ends of the list.
+  // Step to the scenario `delta` positions away from the last one loaded. Before
+  // any scenario has been loaded, right jumps to the first scenario and left to
+  // the last; otherwise we clamp at the ends of the list.
   const goToAdjacentScenario = useCallback((delta: number) => {
-    const currentIndex = scenarios.findIndex((s) => s.label === selectedScenario)
-    const nextIndex = currentIndex === -1
+    const nextIndex = scenarioIndex === -1
       ? (delta > 0 ? 0 : scenarios.length - 1)
-      : currentIndex + delta
+      : scenarioIndex + delta
     if (nextIndex < 0 || nextIndex >= scenarios.length) return
-    loadScenario(scenarios[nextIndex]!)
-  }, [selectedScenario, loadScenario]);
+    loadScenarioByIndex(nextIndex)
+  }, [scenarioIndex, loadScenarioByIndex]);
 
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
     if (event.key === ' ') {
@@ -118,15 +126,17 @@ export function App() {
     } else if (event.key === 'ArrowLeft') {
       event.preventDefault()
       goToAdjacentScenario(-1)
+    } else if (event.key === 'n' || event.key === 'N') {
+      loadScenarioByIndex(0)
     }
-  }, [startNewGame, goToAdjacentScenario]);
+  }, [startNewGame, goToAdjacentScenario, loadScenarioByIndex]);
 
   const onOpen = useCallback((move: Move) => {
     let targetBoard: Board = board
     // On the first click of a freshly-started game we regenerate so the click
     // is always safe. A loaded scenario is an authored board, though, so we
     // must play it exactly as-is rather than replacing it.
-    if (board.gameState == "NEW" && (move.action == "POP" || move.action == "DRAG") && selectedScenario === "") {
+    if (board.gameState == "NEW" && (move.action == "POP" || move.action == "DRAG") && !boardIsPristineScenario) {
       targetBoard = getNewBoard(cols, rows, bombs, move.coords[0]!)
     }
     const result = applyMove(targetBoard, move)
@@ -135,8 +145,9 @@ export function App() {
       recordMove(move, result, board, result.board)
       setBoard(result.board)
       // Once the player interacts, the board no longer matches the loaded
-      // scenario, so drop the dropdown selection back to its placeholder.
-      setSelectedScenario("")
+      // scenario exactly, so it may be regenerated on a future first click.
+      // (`scenarioIndex` is left intact so the arrow keys keep their place.)
+      setBoardIsPristineScenario(false)
 
       if ((move.action === "POP" || move.action === "CHORD" || move.action === "DRAG")) {
         triggerAnimation(move.coords[0]!, result.revealedCoords)
@@ -156,7 +167,7 @@ export function App() {
         setGameMetrics(calculateMetrics(result.board, Date.now()))
       }
     }
-  }, [board, cols, rows, bombs, selectedScenario, triggerAnimation, triggerGameEndAnimation, triggerBombSpreadAnimation, triggerFlagRevealAnimation, recordMove, calculateMetrics]);
+  }, [board, cols, rows, bombs, boardIsPristineScenario, triggerAnimation, triggerGameEndAnimation, triggerBombSpreadAnimation, triggerFlagRevealAnimation, recordMove, calculateMetrics]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -168,11 +179,6 @@ export function App() {
 
   return (
     <div className="relative z-10 h-screen flex flex-col items-center overflow-hidden text-center">
-      <ScenarioSelector
-        scenarios={scenarios}
-        value={selectedScenario}
-        onSelect={loadScenario}
-      />
       <BoardComp
         ref={boardRef}
         rows={rows}

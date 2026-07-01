@@ -37,69 +37,6 @@ export const scenarios: Scenario[] = [
             ],
         },
     },
-    // 2. Corner mine + the "1" that points at it, with a second mine two below
-    //    the 1, and an opened patch in the middle.
-    {
-        label: "2. Corner Mine & a Telltale 1",
-        description:
-            "An opened patch in the middle. A mine hides in the top-left corner — the 1 diagonally off it gives it away — and a second mine sits two cells below that 1.",
-        snapshot: {
-            width: 7,
-            height: 7,
-            bombs: 5,
-            timeElapsedSeconds: 8,
-            cells: [
-                "ooooobo",
-                "ooooobo",
-                "oobOOOO",
-                "ooOOOOO",
-                "obOOOOO",
-                "ooOOOOO",
-                "obOOOOO",
-            ],
-        },
-    },
-    // 3. Same board as #2, but the corner mine is now flagged.
-    {
-        label: "3. Corner Mine Flagged",
-        description: "The same board as before, now with the mine the diagonal 1 gives away correctly flagged.",
-        snapshot: {
-            width: 7,
-            height: 7,
-            bombs: 5,
-            timeElapsedSeconds: 15,
-            cells: [
-                "ooooobo",
-                "ooooobo",
-                "ooFOOOO",
-                "ooOOOOO",
-                "obOOOOO",
-                "ooOOOOO",
-                "obOOOOO",
-            ],
-        },
-    },
-    // 4. Same board as #3, but the lower mine was clicked and the game is lost.
-    {
-        label: "4. Boom — Game Over",
-        description:
-            "Same board again, but a neighboring mine was clicked. The game is lost and every mine is exposed.",
-        snapshot: {
-            width: 7,
-            height: 7,
-            bombs: 5,
-            timeElapsedSeconds: 20,
-            cells: [
-                "ooooobo",
-                "ooooobo",
-                "ooFOOOO",
-                "ooOOOOO",
-                "oBOOOOO",
-                "ooOOOOO",
-                "obOOOOO",
-            ],
-        },
-    },
     // 5. A satisfied 1 sitting next to a flagged mine — chording it clears
     //    every other cell it touches at once.
     {
@@ -109,15 +46,16 @@ export const scenarios: Scenario[] = [
         snapshot: {
             width: 6,
             height: 6,
-            bombs: 1,
+            bombs: 5,
             timeElapsedSeconds: 60,
             cells: [
-                "FooOOO",
-                "oOoOOO",
-                "oooOOO",
-                "OOOOOO",
-                "OOOOOO",
-                "OOOOOO",
+                "ooooobo",
+                "obooobo",
+                "ooooooo",
+                "oooOOoo",
+                "obooFoo",
+                "ooooobo",
+                "obooooo",
             ],
         },
     },
