@@ -123,7 +123,10 @@ export function App() {
 
   const onOpen = useCallback((move: Move) => {
     let targetBoard: Board = board
-    if (board.gameState == "NEW" && (move.action == "POP" || move.action == "DRAG")) {
+    // On the first click of a freshly-started game we regenerate so the click
+    // is always safe. A loaded scenario is an authored board, though, so we
+    // must play it exactly as-is rather than replacing it.
+    if (board.gameState == "NEW" && (move.action == "POP" || move.action == "DRAG") && selectedScenario === "") {
       targetBoard = getNewBoard(cols, rows, bombs, move.coords[0]!)
     }
     const result = applyMove(targetBoard, move)
@@ -153,7 +156,7 @@ export function App() {
         setGameMetrics(calculateMetrics(result.board, Date.now()))
       }
     }
-  }, [board, cols, rows, bombs, triggerAnimation, triggerGameEndAnimation, triggerBombSpreadAnimation, triggerFlagRevealAnimation, recordMove, calculateMetrics]);
+  }, [board, cols, rows, bombs, selectedScenario, triggerAnimation, triggerGameEndAnimation, triggerBombSpreadAnimation, triggerFlagRevealAnimation, recordMove, calculateMetrics]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
