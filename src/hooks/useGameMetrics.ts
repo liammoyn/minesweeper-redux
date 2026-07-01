@@ -75,7 +75,10 @@ export const useGameMetrics = () => {
 
         const totalMoves = moveHistory.length
         const totalTimeMs = gameStartTime ? gameEndTime - gameStartTime : 0
-        const movesPerTime = totalMoves / totalTimeMs
+        // Guard the rate/efficiency ratios: when the stats are opened mid-game
+        // (or on a loaded scenario) there may be no elapsed time or no moves
+        // recorded yet, and we don't want to render NaN/Infinity.
+        const movesPerTime = totalTimeMs > 0 ? totalMoves / totalTimeMs : 0
 
         // Count move types
         const popMoves = moveHistory.filter(m => m.move.action === "POP").length
@@ -89,9 +92,9 @@ export const useGameMetrics = () => {
         const bvsNeeded = calculate3BVs(finalBoard, true)
         const bvsLeft = calculate3BVs(finalBoard, false)
         const bvsCleared = (bvsNeeded - bvsLeft)
-        const bvsPerMs = bvsCleared  / totalTimeMs
+        const bvsPerMs = totalTimeMs > 0 ? bvsCleared / totalTimeMs : 0
 
-        const bvEfficiency = bvsCleared / totalMoves
+        const bvEfficiency = totalMoves > 0 ? bvsCleared / totalMoves : 0
 
         return {
             // Time

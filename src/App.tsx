@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { BoardComp } from "./components/BoardComp";
 import type { Move, Board, Coord } from "./minesweeper/types";
-import type { GameMetrics } from "./metrics/types";
 import { getNewBoard } from "./minesweeper/boardGenerator";
 import { boardFromSnapshot, bombCoordKeys } from "./scenarios/snapshotUtils";
 import { scenarios } from "./scenarios/scenarios";
@@ -25,7 +24,8 @@ export function App() {
   const [cellSize, setCellSize] = useState<number>(0)
   const [revealedBombs, setRevealedBombs] = useState<Set<string>>(new Set())
   const [revealedFlags, setRevealedFlags] = useState<Set<string>>(new Set())
-  const [gameMetrics, setGameMetrics] = useState<GameMetrics | null>(null)
+  // Whether the stats overview is shown as an overlay on top of the board.
+  const [showStats, setShowStats] = useState<boolean>(false)
   // Index of the most-recently-loaded scenario. Remembered across play, new
   // games, and game-over so the arrow keys always continue the guided tour from
   // where it left off. -1 means no scenario has been loaded yet.
@@ -76,7 +76,9 @@ export function App() {
     setRevealedBombs(new Set())
     setRevealedFlags(new Set())
     resetMetrics()
-    setGameMetrics(null)
+    // Close the stats overlay: loading a scenario or starting a new game should
+    // never leave stale stats floating over the fresh board.
+    setShowStats(false)
   }, [clearAnimations, clearGameEndAnimation, clearBombSpreadAnimation, clearFlagRevealAnimation, resetMetrics])
 
   const startNewGame = useCallback(() => {
@@ -117,6 +119,13 @@ export function App() {
     loadScenarioByIndex(nextIndex)
   }, [scenarioIndex, loadScenarioByIndex]);
 
+  // Toggle the stats overview. Only allowed once the game has actually started
+  // (a brand-new, untouched board has no meaningful stats to show yet).
+  const toggleStats = useCallback(() => {
+    if (board.gameState === "NEW") return
+    setShowStats((prev) => !prev)
+  }, [board.gameState]);
+
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
     if (event.key === ' ') {
       startNewGame()
@@ -128,8 +137,18 @@ export function App() {
       goToAdjacentScenario(-1)
     } else if (event.key === 'n' || event.key === 'N') {
       loadScenarioByIndex(0)
+    } else if (event.key === 's' || event.key === 'S') {
+      toggleStats()
     }
-  }, [startNewGame, goToAdjacentScenario, loadScenarioByIndex]);
+  }, [startNewGame, goToAdjacentScenario, loadScenarioByIndex, toggleStats]);
+
+  // Stats are a snapshot computed on demand when the overlay is opened. The
+  // board can't be interacted with while the overlay is up, so this stays
+  // consistent until the overlay is closed.
+  const statsMetrics = useMemo(
+    () => (showStats && board.gameState !== "NEW" ? calculateMetrics(board, Date.now()) : null),
+    [showStats, board, calculateMetrics]
+  );
 
   const onOpen = useCallback((move: Move) => {
     let targetBoard: Board = board
@@ -157,17 +176,15 @@ export function App() {
       if (result.board.gameState === "WON" && board.gameState !== "WON") {
         triggerGameEndAnimation(move.coords[0]!, result.board, 'win')
         triggerFlagRevealAnimation(result.board)
-        setGameMetrics(calculateMetrics(result.board, Date.now()))
       }
 
       // Trigger lose animation if game was just lost
       if (result.board.gameState === "LOST" && board.gameState !== "LOST") {
         triggerGameEndAnimation(move.coords[0]!, result.board, 'lose')
         triggerBombSpreadAnimation(move.coords[0]!, result.board)
-        setGameMetrics(calculateMetrics(result.board, Date.now()))
       }
     }
-  }, [board, cols, rows, bombs, boardIsPristineScenario, triggerAnimation, triggerGameEndAnimation, triggerBombSpreadAnimation, triggerFlagRevealAnimation, recordMove, calculateMetrics]);
+  }, [board, cols, rows, bombs, boardIsPristineScenario, triggerAnimation, triggerGameEndAnimation, triggerBombSpreadAnimation, triggerFlagRevealAnimation, recordMove]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -199,11 +216,18 @@ export function App() {
         revealedFlags={revealedFlags}
         handleFlagRevealed={handleFlagRevealed}
       />
-      {gameMetrics && (
-        <div className="shrink-0 pb-2">
-          <GameStatsPanel
-            metrics={gameMetrics}
-          />
+      {statsMetrics && (
+        // Semi-transparent overlay sitting on top of the board. Because it
+        // covers the board it also captures clicks, so the board underneath
+        // can't be interacted with while the stats are shown. Clicking the
+        // backdrop (but not the panel itself) dismisses it.
+        <div
+          className="absolute inset-0 z-30 flex items-center justify-center bg-black/60 p-4"
+          onClick={() => setShowStats(false)}
+        >
+          <div onClick={(e) => e.stopPropagation()}>
+            <GameStatsPanel metrics={statsMetrics} />
+          </div>
         </div>
       )}
     </div>
