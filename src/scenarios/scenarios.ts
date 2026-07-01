@@ -160,7 +160,7 @@ export const scenarios: Scenario[] = [
     },
     {
         label: "11. Ambiguous",
-        description: ""
+        description: "",
         snapshot: {
             timeElapsedSeconds: 90,
             cells: [
@@ -172,6 +172,38 @@ export const scenarios: Scenario[] = [
                 "boOOOOO",
                 "obFOOOO",
                 "ooOOOOO",
+            ],
+        },
+    },
+    // 12. A full-size mid-game board (30×16, 99 mines) captured at the exact
+    //     moment pure logic runs dry. A large central area is open and 50 mines
+    //     are already flagged, but every remaining closed cell — all 212 of them
+    //     — carries a bomb probability strictly between 0 and 1. The CSP bot
+    //     confirms no cell can be proven safe or proven a mine, so every one of
+    //     the many available moves is a guess (best odds ~9.6% at row 11, col 13).
+    {
+        label: "12. Forced Guess (30×16)",
+        description:
+            "A large mid-game board where logic has been exhausted: 50 mines flagged, a wide open area, yet not a single remaining cell is provably safe. Every possible move is a guess — the best you can do is play the lowest-probability cell (~9.6%).",
+        snapshot: {
+            timeElapsedSeconds: 300,
+            cells: [
+                "ooOOOOOOOFOOOOFOOOOOFFOOoboboo",
+                "obOOOOOOOOOFOOOFOFOOOOOObooooo",
+                "oFOOFFOOOFOOOFOOOOOOOOOFOobooo",
+                "oobobOOOOOOOOOOOOOOFOFOFFOooob",
+                "booooOOFOOOFOOOOOOFOOOOOOFoooo",
+                "obobOFOOOOFOFOOOFOOOOOOOOOoooo",
+                "oooOFOOOOOFOOOOOFOFOFOOOOObobo",
+                "booFOOOOOOOOOOFOOOOOOOOFOOobob",
+                "oooOOOOOOOOOOOOOOOOFOOOOboobbo",
+                "oobFOOFOOOOOFOOOFOOFobOooooooo",
+                "oooOOOOOOOFOFFOOOboFobooboooob",
+                "bboOOOFOOOOboobooooooooooooobo",
+                "oobFOFOOOOFoooobooooooooobbooo",
+                "booOFFOOOOOooooooobbooooobbboo",
+                "oooooOOOOOFbooooooobooooobbobo",
+                "ooobbOOOOOOobooooboooooooooooo",
             ],
         },
     },
