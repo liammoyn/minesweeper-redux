@@ -168,7 +168,7 @@ export function App() {
       goToAdjacentScenario(-1)
     } else if (event.key === 'n' || event.key === 'N') {
       loadScenarioByIndex(0)
-    } else if (event.key === 's' || event.key === 'S') {
+    } else if (event.key === 'v' || event.key === 'V') {
       toggleStats()
     } else if (event.key === 'b' || event.key === 'B') {
       toggleProbabilities()
